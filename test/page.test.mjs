@@ -55,6 +55,34 @@ test("toolbar buttons go through dispatch", opts, async () => {
   await page.eval(`document.getElementById("box-b").querySelector(".boxexp").click()`); assert.deepEqual((await lastCmd()).cmd, { op: "collapse", id: "b" });
 });
 
+test("tag bar: one checkbox per arrow tag hides / shows those arrows", opts, async () => {
+  const wires = () => page.eval(`document.querySelectorAll("path.wire").length`);
+  assert.equal(await page.eval(`document.querySelector(".tagdd").style.display`), "none", "no tags, no bar");
+  const w = await page.eval(`ROOT.W.map(x=>[x.from,x.to])`);
+  assert.ok(w.length >= 2, "the template has at least two arrows");
+  await page.eval(`dispatch({op:"setWire",from:${JSON.stringify(w[0][0])},to:${JSON.stringify(w[0][1])},tag:"alpha"},{src:"api"});
+    dispatch({op:"setWire",from:${JSON.stringify(w[1][0])},to:${JSON.stringify(w[1][1])},tag:"beta"},{src:"api"})`);
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll(".tagdd input")].map(i=>i.dataset.tag)`), ["alpha", "beta"]);
+  // the list is a dropdown: closed until the button is clicked, each row shows a sample of the arrow
+  assert.equal(await page.eval(`getComputedStyle(document.querySelector(".tagpanel")).display`), "none");
+  await page.eval(`document.querySelector(".tagbtn").click()`);
+  assert.equal(await page.eval(`getComputedStyle(document.querySelector(".tagpanel")).display`), "block");
+  assert.equal(await page.eval(`document.querySelectorAll(".tagpanel label svg.tagsample path.wire").length`), 2, "one sample arrow per tag here");
+  assert.ok(await page.eval(`document.querySelector(".tagpanel label svg path").getAttribute("d")`));
+  const before = await wires();
+  await page.eval(`document.querySelector('.tagdd input[data-tag="alpha"]').click()`);
+  assert.deepEqual((await lastCmd()).cmd, { op: "showTag", tag: "alpha", on: false });
+  assert.ok(await wires() < before, "unchecking hides the tagged arrow");
+  assert.deepEqual(await page.eval(`daigram.query({q:"view"}).hiddenTags`), ["alpha"]);
+  assert.equal(await page.eval(`document.querySelector('.tagdd input[data-tag="alpha"]').checked`), false);
+  await page.eval(`document.querySelector('.tagdd input[data-tag="alpha"]').click()`);
+  assert.equal(await wires(), before, "checking brings it back");
+  await page.eval(`dispatch({op:"setWire",from:${JSON.stringify(w[0][0])},to:${JSON.stringify(w[0][1])},tag:null},{src:"api"});
+    dispatch({op:"setWire",from:${JSON.stringify(w[1][0])},to:${JSON.stringify(w[1][1])},tag:null},{src:"api"})`);
+  assert.equal(await page.eval(`document.querySelector(".tagdd").style.display`), "none");
+  await page.eval(`document.body.click()`);
+});
+
 test("edit gestures (real pointer drags) become model commands", opts, async () => {
   await click("btnEdit");                                     // edit mode, select tool
   const cell = await page.eval(`GRID.cell*zoom`);
@@ -172,6 +200,27 @@ test("the recording on disk replays to the identical model (in a fresh page and 
   const hl = replayHeadless(loadCore(), lines);
   assert.equal(hl.ok, true, JSON.stringify(hl.diverged));
   assert.equal(hl.hash, final);
+});
+
+test("tag filtering is recorded and replays (live page and headless)", opts, async () => {
+  const p4 = await openPage(chrome, `http://127.0.0.1:${srv.port}/t.html`);
+  await p4.waitFor(`window.daigram && daigram.query({q:"view"}).recording.sink==="server"`);
+  const w = await p4.eval(`ROOT.W[0]`);
+  await p4.eval(`daigram.dispatch({op:"setWire",from:${JSON.stringify(w.from)},to:${JSON.stringify(w.to)},tag:"calls"})`);
+  assert.deepEqual(await p4.eval(`daigram.query({q:"tags"}).tags`), { calls: 1 });
+  assert.deepEqual(await p4.eval(`daigram.dispatch({op:"showTag",tag:"calls",on:false}).ok`), true, "an agent can switch a tag off through the API");
+  await p4.eval(`recFlush()`); await sleep(300);
+  const file = await p4.eval(`daigram.query({q:"view"}).recording.file`);
+  const text = fs.readFileSync(file, "utf8"), lines = parseLog(text);
+  assert.ok(lines.some(l => l.k === "cmd" && l.cmd.op === "showTag" && l.cmd.tag === "calls" && l.cmd.on === false), "showTag is in the recording");
+  const p5 = await openPage(chrome, `http://127.0.0.1:${srv.port}/t.html`);
+  await p5.waitFor(`window.daigram`);
+  const out = await p5.eval(`daigram.replay(${JSON.stringify(text)})`);
+  assert.equal(out.ok, true, JSON.stringify(out.diverged));
+  assert.deepEqual(await p5.eval(`daigram.query({q:"view"}).hiddenTags`), ["calls"], "the replay hides the tag again");
+  assert.equal(await p5.eval(`document.querySelector('.tagdd input[data-tag="calls"]').checked`), false);
+  await p4.close(); await p5.close();
+  assert.equal(replayHeadless(loadCore(), lines).ok, true);
 });
 
 test("opened as a plain file, recording falls back to the browser", opts, async () => {

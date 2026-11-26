@@ -284,6 +284,21 @@ test("UML box kinds and fields are validated and stored minimally", () => {
   for (const kind of core.BOX_KINDS) ok(core.apply(root, { op: "setBox", id: "a", kind }));
 });
 
+test("arrow tags: stored on addWire, changed / cleared by setWire, listed by the level query", () => {
+  const { core, root } = fresh();
+  ok(core.apply(root, { op: "addWire", from: "a", to: "c", tag: "calls" }));
+  assert.equal(root.W[root.W.length - 1].tag, "calls");
+  assert.ok(core.query(root, { q: "level", parent: "" }).wires.some(w => w.from === "a" && w.to === "c" && w.tag === "calls"));
+  ok(core.apply(root, { op: "setWire", from: "a", to: "c", tag: "reads" }));
+  assert.equal(root.W[root.W.length - 1].tag, "reads");
+  ok(core.apply(root, { op: "setWire", from: "a", to: "c", tag: null }));
+  assert.ok(!("tag" in root.W[root.W.length - 1]), "null removes the tag");
+  ok(core.apply(root, { op: "setWire", from: "a", to: "c", tag: "calls" }));
+  const t = core.query(root, { q: "tags" });
+  assert.equal(t.tags.calls, 1); assert.ok(t.untagged >= 0);
+  bad(core.apply(root, { op: "showTag", tag: "calls", on: false }), /view command/);
+});
+
 test("UML arrow kinds, overrides and end labels", () => {
   const { core, root } = fresh();
   ok(core.apply(root, { op: "addWire", from: "a", to: "c", kind: "composition", fromLabel: "1", toLabel: "0..*" }));

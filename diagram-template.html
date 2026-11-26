@@ -146,6 +146,12 @@
   .toolbar button:hover{border-color:#58a6ff;color:#9ecbff}
   .toolbar button:disabled{opacity:.38;cursor:default;border-color:#30363d;color:#e6edf3}
   .toolbar .sp{flex:1} .toolbar .hint{font-size:11px;color:#9aa7b4}
+  .tagdd{position:relative;display:inline-block}
+  .tagpanel{display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:60;min-width:250px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:6px 4px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .tagpanel label{display:flex;gap:8px;align-items:center;padding:4px 10px;cursor:pointer;user-select:none;font-size:12px;color:#c9d4df;white-space:nowrap}
+  .tagpanel label:hover{background:#1c232d} .tagpanel label.off{opacity:.5}
+  .tagsamples{display:inline-flex;flex-direction:column;gap:0} .tagsample{display:block;overflow:visible}
+  .tagname{flex:1} .tagpanel small{color:#9aa7b4;font-size:11px;font-variant-numeric:tabular-nums}
   .toolbar .zoomgrp{display:flex;gap:6px;align-items:center}
   .toolbar .zoomgrp button{min-width:30px;padding:5px 8px;font-size:13px;line-height:1}
   .toolbar .zlabel{font-size:12px;color:#9aa7b4;min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
@@ -369,11 +375,11 @@ const COMMANDS={
   setOpenSize:{doc:"Set the EXPANDED size of a box with a sub-canvas: cw x ch = the drawing area inside it (cells), separate from its collapsed cw/ch. col/row optionally move the box. The sub-canvas is then shown at its own coordinates (not re-centred), so drawing inside never shifts what is there; the first call re-bases existing content to (0,0).",
     args:{id:"fid!",cw:"pos!",ch:"pos!",col:"nat",row:"nat"}},
   addSub:{doc:"Give a box an empty sub-canvas (makes it expandable), with an 8x5 drawing area when expanded (see setOpenSize).",args:{id:"fid!"}},
-  addWire:{doc:"Add an arrow from -> to (box paths). kind = UML arrow preset (generalization, composition, dependency, sync…); line/head/tail override it; fromLabel/toLabel = texts at the ends (multiplicity, role). Auto-routed unless path or row is given: path = free cells, local to the level, from next to `from` to next to `to`; row = a horizontal arrow on that row between two side-by-side boxes (sequence message; from = to: a self-message). path/row need both boxes in the same level. Returns {level,nth}.",
-    args:{from:"fid!",to:"fid!",kind:"wireKind",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
+  addWire:{doc:"Add an arrow from -> to (box paths). kind = UML arrow preset (generalization, composition, dependency, sync…); tag = a free keyword (e.g. calls) the page can show / hide arrows by (see showTag); line/head/tail override it; fromLabel/toLabel = texts at the ends (multiplicity, role). Auto-routed unless path or row is given: path = free cells, local to the level, from next to `from` to next to `to`; row = a horizontal arrow on that row between two side-by-side boxes (sequence message; from = to: a self-message). path/row need both boxes in the same level. Returns {level,nth}.",
+    args:{from:"fid!",to:"fid!",kind:"wireKind",tag:"str",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
           path:"path",row:"rowOrNull",fromSide:"side",toSide:"side"}},
   setWire:{doc:"Change an arrow, identified by from/to (+ nth when several share both ends). null clears path / sides.",
-    args:{from:"fid!",to:"fid!",nth:"nat",kind:"wireKind",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
+    args:{from:"fid!",to:"fid!",nth:"nat",kind:"wireKind",tag:"text",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
           path:"path",row:"rowOrNull",fromSide:"side",toSide:"side"}},
   deleteWire:{doc:"Delete an arrow (from/to, + nth).",args:{from:"fid!",to:"fid!",nth:"nat"}},
   addZone:{doc:"Add a grouping rectangle to a level. Returns {index}.",args:{parent:"parent",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!",label:"str",kind:"zoneKind",dividers:"dividers"}},
@@ -393,6 +399,7 @@ const COMMANDS={
   setMode:{view:true,doc:"Enter / leave edit mode.",args:{edit:"bool!"}},
   setTool:{view:true,doc:"Pick the edit tool.",args:{tool:"tool!"}},
   select:{view:true,doc:"Pin a visible box (details pane + highlight); null clears.",args:{id:"fidOrNull!"}},
+  showTag:{view:true,doc:"Show or hide every arrow carrying this tag (view only, not saved in the model). Untagged arrows are always shown.",args:{tag:"str!",on:"bool!"}},
   showFlow:{view:true,doc:"Highlight a named flow.",args:{label:"str!"}},
   zoom:{view:true,doc:"Set the zoom factor (0.1 - 3).",args:{zoom:"num!"}},
   fit:{view:true,doc:"Turn auto-fit on / off.",args:{on:"bool!"}},
@@ -415,6 +422,7 @@ const QUERIES={
   level:{doc:"The boxes, wires and zones of one level (box paths + local cells).",args:{parent:"parent"}},
   box:{doc:"One box: geometry, props, whether it has a sub-canvas.",args:{id:"fid!"}},
   free:{doc:"Is a cell rectangle free in a level?",args:{parent:"parent",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!",except:"id"}},
+  tags:{doc:"The arrow tags in use, with how many arrows carry each ({tags:{calls:12,…}, untagged:n}). Hide / show them with the showTag command.",args:{}},
   hash:{doc:"Stable hash of the model (used to check replays).",args:{}},
   layout:{doc:"The expanded view for a set of expanded boxes (all:true = everything): flattened box rects, zones, and any overlapping box pairs (should be none).",args:{expanded:"fids",all:"bool"}},
   view:{view:true,doc:"Live page only: mode, tool, zoom, expanded boxes, displayed geometry, red (unroutable) arrows, recording status.",args:{}},
@@ -514,7 +522,7 @@ function findWire(root,from,to,nth){ nth=nth||0;
     let k=0; for(let i=0;i<D.W.length;i++){ const w=D.W[i]; if(w.from===s.lf&&w.to===s.lt){ if(k===nth)return Object.assign({D,i,w},s); k++; } } }
   fail("no wire "+from+" -> "+to+(nth?" #"+nth:"")); }
 // Optional fields: "", null and false remove the field (the model stays minimal and backward compatible).
-const WIRE_PROPS=["kind","label","fromLabel","toLabel","style","line","head","tail","path","row","fromSide","toSide"];
+const WIRE_PROPS=["kind","tag","label","fromLabel","toLabel","style","line","head","tail","path","row","fromSide","toSide"];
 const BOX_PROPS=["kind","stereo","attrs","ops","abstract","acts","code","ecw","ech"];   // ecw/ech: expanded drawing area (setOpenSize)
 const OPEN_DEFAULT=[8,5];
 const copyVal=v=>Array.isArray(v)?JSON.parse(JSON.stringify(v)):v;
@@ -726,6 +734,7 @@ const QOPS={
   box:(root,q)=>{ const b=needBox(root,q.id); const o={fid:q.id,n:b.n,s:b.s||"",cls:b.cls||"",col:b.col,row:b.row,cw:b.cw,ch:b.ch,hasSub:!!b.sub}; for(const k of BOX_PROPS)if(b[k]!==undefined)o[k]=copyVal(b[k]);
     if(b.sub)o.children=Object.keys(b.sub.BOX||{}); return o; },
   free:(root,q)=>{ const D=needLevel(root,q.parent), k=hitSibling(D,q,q.except===undefined?null:q.except); return {free:k===null,overlaps:k}; },
+  tags:root=>{ const tags={}; let untagged=0; walkWires(root,(D,i)=>{ const t=D.W[i].tag; if(t)tags[t]=(tags[t]||0)+1; else untagged++; }); return {tags,untagged}; },
   hash:root=>({hash:hash(root)}),
   layout:(root,q)=>{ const ex=new Set(q.all?allSubFids(root,"",[]):(q.expanded||[])), L=layoutLevel(root,"",0,ex,root.GRID);
     return {expanded:[...ex],w:L.w,h:L.h,boxes:L.boxes.map(b=>({fid:b.fid,col:b.col,row:b.row,cw:b.cw,ch:b.ch,container:b.container})),
@@ -1123,6 +1132,7 @@ function routeAndDraw(){
   wiresEl.innerHTML=markers();
   wireNodes=[];
   W.forEach((w,i)=>{
+    if(w.tag&&HIDDEN_TAGS.has(w.tag))return;   // switched off in the tag bar: not drawn, and its lanes are free for the others
     const info=wirePoints(w); if(!info)return;
     const st=WIRE_COLORS[w.style]?w.style:"", look=DaigramCore.wireLook(w), P=info.pts, d="M"+P.map(a=>a[0].toFixed(1)+","+a[1].toFixed(1)).join(" L");
     const path=document.createElementNS(SVGNS,"path");
@@ -1149,6 +1159,7 @@ function routeAndDraw(){
   });
 }
 let ENG=makeEngine();
+const HIDDEN_TAGS=new Set();   // arrow tags switched off (view state: not part of the model)
 
 /* ---- boxes ---- */
 let boxEls={};
@@ -1695,6 +1706,7 @@ const VIEW={
   select(c){ if(c.id===null){ pinned=null; pinnedFlow=null; selBox=null; reset(); return; }
     if(!BOX[c.id])return vfail('select: box "'+c.id+'" is not visible (expand its parent first)');
     if(editMode&&tool==="select")selectEdit(c.id); else pin(c.id); },
+  showTag(c){ if(c.on)HIDDEN_TAGS.delete(c.tag); else HIDDEN_TAGS.add(c.tag); renderKeepView(); rebuildTagBar(); },
   showFlow(c){ const f=FLOWS.find(x=>x.label===c.label); if(!f)return vfail('showFlow: no flow "'+c.label+'"'); showFlow(f); },
   zoom(c){ setZoom(c.zoom); },
   fit(c){ if(c.on!==fitMode)toggleFit(); },
@@ -1717,7 +1729,7 @@ const VIEW={
     catch(err){ flash(o.btn,"⚠ use Export"); return vfail("save: browser storage is full or blocked — use Export"); } },
   import(c){ const r=DaigramCore.apply(ROOT,{op:"load",state:c.state}); if(!r.ok)return r;
     ROOT=r.root; EXPANDED=validExpanded(c.state.expanded); if(!EXPANDED.size)DaigramCore.apply(ROOT,{op:"normalize"});
-    render(); rebuildFlowButtons(); histInit(); autosave(); },
+    render(); rebuildFlowButtons(); rebuildTagBar(); histInit(); autosave(); },
   export(){ download(fileStem()+".json","application/json",JSON.stringify(captureState(),null,1)); },
   saveToFile(c,o){ saveToFile(o.btn); },
   copyConfig(c,o){ const js="const GRID="+JSON.stringify(GRID)+";\nconst BOX="+JSON.stringify(BOX,null,2)+";\nconst W="+JSON.stringify(W,null,2)+";";
@@ -1748,11 +1760,12 @@ function afterModel(cmd,res,opts){
     EXPANDED.forEach(f=>{ if(f===o)re.add(n); else if(f.indexOf(o+"/")===0)re.add(n+f.slice(o.length)); else re.add(f); }); EXPANDED=re; }
   if(!opts.noCommit)commit();
   if(cmd.op==="load"||cmd.op==="addFlow"||cmd.op==="deleteFlow")rebuildFlowButtons();
+  if(/^(load|addWire|setWire|deleteWire|deleteBox|reparentBox)$/.test(cmd.op))rebuildTagBar();
   if(opts.view!==false){ if(cmd.op==="load")render(); else renderKeepView(); }
 }
 // Queries: the model catalog (DaigramCore.QUERIES) plus {q:"view"} for what this page shows right now.
 function daigramQuery(q){
-  if(q&&q.q==="view"&&Object.keys(q).length===1)return {ok:true,edit:editMode,tool,zoom,fit:fitMode,expanded:[...EXPANDED],selected:pinned,
+  if(q&&q.q==="view"&&Object.keys(q).length===1)return {ok:true,edit:editMode,tool,zoom,fit:fitMode,expanded:[...EXPANDED],selected:pinned,hiddenTags:[...HIDDEN_TAGS],
     grid:[GRID.cols,GRID.rows],boxes:recSnap(),wires:W.length,warnWires:document.querySelectorAll("path.wire.warn").length,
     recording:{on:true,sink:REC_SINK,session:REC_SESSION,file:REC_FILE}};
   return DaigramCore.query(ROOT,q); }
@@ -1830,8 +1843,8 @@ async function replay(input,opts){ opts=opts||{};
   REPLAYING=true;
   try{
     if(editMode)setMode(false);
-    ROOT=DaigramCore.buildDiagram(DaigramCore.stateRoot(hdr.state)); EXPANDED=validExpanded(hdr.state.expanded);
-    render(); rebuildFlowButtons();
+    ROOT=DaigramCore.buildDiagram(DaigramCore.stateRoot(hdr.state)); EXPANDED=validExpanded(hdr.state.expanded); HIDDEN_TAGS.clear();   // the filter is view state: a replay starts with every tag on
+    render(); rebuildFlowButtons(); rebuildTagBar();
     let booted=false, prev=null;
     for(const l of cmds){
       if(!booted&&l.src!=="boot"){histInit();booted=true;}             // the page's boot loads/normalizes, then starts undo history
@@ -1910,6 +1923,40 @@ function rebuildFlowButtons(){ toolbarEl.querySelectorAll(".flowbtn").forEach(b=
   (ROOT.FLOWS||[]).forEach(f=>{ const b=toolbarBtn(f.label,["#2dd4bf","#5eead4"],()=>({op:"showFlow",label:f.label}),"flowbtn");
     toolbarEl.insertBefore(b,btnExpandAll); }); }
 
+/* ---- arrow tag dropdown: a legend of the tags the arrows use; each row = checkbox + sample arrow + name + count. Unchecked = hidden ---- */
+const tagDD=document.createElement("div"), tagBtn=document.createElement("button"), tagPanel=document.createElement("div"); let tagOpen=false;
+tagDD.className="tagdd"; tagBtn.type="button"; tagBtn.className="tagbtn"; tagPanel.className="tagpanel"; tagDD.append(tagBtn,tagPanel); toolbarEl.insertBefore(tagDD,hintEl||null);
+function setTagOpen(o){ tagOpen=o; tagPanel.style.display=o?"block":"none"; tagBtn.classList.toggle("on",o); tagBtn.setAttribute("aria-expanded",o); }
+tagBtn.addEventListener("click",e=>{ e.stopPropagation(); setTagOpen(!tagOpen); });
+tagPanel.addEventListener("click",e=>e.stopPropagation());
+document.addEventListener("click",()=>{ if(tagOpen)setTagOpen(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&tagOpen)setTagOpen(false); });
+// a small drawing of an arrow, styled exactly like the real ones (same classes and end markers)
+function sampleArrow(w){ const st=WIRE_COLORS[w.style]?w.style:"", look=DaigramCore.wireLook(w), NS=SVGNS;
+  const svg=document.createElementNS(NS,"svg"); svg.setAttribute("width",46); svg.setAttribute("height",14); svg.setAttribute("viewBox","0 0 46 14"); svg.setAttribute("class","tagsample");
+  const path=document.createElementNS(NS,"path"); path.setAttribute("class","wire"+(st?" "+st:"")+(look.line!=="solid"?" "+look.line:"")); path.setAttribute("d","M5,7 L38,7");
+  if(look.head!=="none")path.setAttribute("marker-end","url(#"+markerId(look.head,st)+")");
+  if(look.tail!=="none")path.setAttribute("marker-start","url(#"+markerId(look.tail,st)+")");
+  svg.appendChild(path); return svg; }
+function rebuildTagBar(){
+  const tags=new Map();   // tag -> {n, looks: distinct sample wires}
+  (function walk(D){ (D.W||[]).forEach(w=>{ if(!w.tag)return; const t=tags.get(w.tag)||{n:0,looks:new Map()}; tags.set(w.tag,t); t.n++;
+      const l=DaigramCore.wireLook(w), k=[l.line,l.head,l.tail,w.style||""].join("|"); if(!t.looks.has(k))t.looks.set(k,w); });
+    for(const k in D.BOX||{})if(D.BOX[k].sub)walk(D.BOX[k].sub); })(ROOT);
+  tagDD.style.display=tags.size?"":"none"; tagPanel.innerHTML=""; if(!tags.size){ setTagOpen(false); return; }
+  const hidden=[...tags.keys()].filter(t=>HIDDEN_TAGS.has(t)).length;
+  tagBtn.textContent="Arrows ▾"+(hidden?" ("+(tags.size-hidden)+"/"+tags.size+")":""); tagBtn.title="Show or hide arrows by type";
+  [...tags.keys()].sort().forEach(tag=>{ const info=tags.get(tag);
+    const lab=document.createElement("label"), cb=document.createElement("input"), samples=document.createElement("span"), nm=document.createElement("span"), n=document.createElement("small");
+    cb.type="checkbox"; cb.checked=!HIDDEN_TAGS.has(tag); cb.dataset.tag=tag;
+    samples.className="tagsamples"; [...info.looks.values()].slice(0,3).forEach(w=>samples.appendChild(sampleArrow(w)));
+    nm.className="tagname"; nm.textContent=tag; n.textContent=info.n;
+    lab.append(cb,samples,nm,n); lab.className=cb.checked?"":"off"; tagPanel.appendChild(lab);
+    cb.addEventListener("change",()=>dispatch({op:"showTag",tag,on:cb.checked},{src:"ui"}));
+  });
+  tagPanel.style.display=tagOpen?"block":"none";
+}
+
 /* ---- boot ---- */
 if(SOURCE){ const b=document.getElementById("btnSave"); b.title="Write the diagram back to "+SOURCE; }
 { const opt=(sel,v)=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); };
@@ -1918,7 +1965,7 @@ if(SOURCE){ const b=document.getElementById("btnSave"); b.title="Write the diagr
 { const sel=document.getElementById("ef-cls"), have=new Set([...sel.options].map(o=>o.value));   // this page's own .box.<cls> styles are valid classes too
   DaigramCore.addBoxClasses(DaigramCore.boxClassesInCss([...document.querySelectorAll("style")].map(s=>s.textContent).join("\n")))
     .forEach(c=>{ if(!have.has(c)&&c!=="multi"){ const o=document.createElement("option"); o.value=c; o.textContent=c; sel.appendChild(o); } }); }
-render(); rebuildFlowButtons();
+render(); rebuildFlowButtons(); rebuildTagBar();
 recPush({k:"session",session:REC_SESSION,v:DaigramCore.VERSION,build:BUILD,title:document.title,page:REC_PAGE,ua:navigator.userAgent,state:captureState()});
 recDetectSink(); updateRecBtn();
 try{const saved=localStorage.getItem(LSKEY);if(saved){const s=JSON.parse(saved);
