@@ -1,2 +1,5 @@
 recordings/
 node_modules/
+java2daigram/node_modules/
+java2daigram/out/
+.DS_Store

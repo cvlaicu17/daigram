@@ -1,0 +1,10 @@
+{
+  "name": "java2daigram",
+  "private": true,
+  "type": "module",
+  "description": "Extract Java classes (members, instantiation, field writes, calls) into a daigram source",
+  "dependencies": {
+    "tree-sitter-wasms": "^0.1.13",
+    "web-tree-sitter": "^0.22.6"
+  }
+}
