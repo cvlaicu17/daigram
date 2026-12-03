@@ -14,6 +14,7 @@ const ROOT_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const opts = { skip: !haveChrome && "no Chrome found", concurrency: false };
 let dir, srv, chrome, page;
 const lastCmd = () => page.eval(`(()=>{const l=daigram.log().filter(e=>e.k==="cmd");return l[l.length-1]})()`);
+const lastCmdOf = pg => pg.eval(`(()=>{const l=daigram.log().filter(e=>e.k==="cmd");return l[l.length-1]})()`);
 const cmdOps = () => page.eval(`daigram.log().filter(e=>e.k==="cmd").map(e=>e.cmd.op)`);
 const box = fid => page.eval(`daigram.query({q:"box",id:${JSON.stringify(fid)}})`);
 const click = id => page.eval(`document.getElementById(${JSON.stringify(id)}).click()`);
@@ -223,6 +224,75 @@ test("tag filtering is recorded and replays (live page and headless)", opts, asy
   assert.equal(replayHeadless(loadCore(), lines).ok, true);
 });
 
+test("simplify: a closable window with a small copy of the page; recorded and replayable", opts, async () => {
+  const p6 = await openPage(chrome, `http://127.0.0.1:${srv.port}/t.html`);
+  await p6.waitFor(`window.daigram && daigram.query({q:"view"}).recording.sink==="server"`);
+  assert.equal(await p6.eval(`getComputedStyle(document.querySelector('#box-b .boxsimp')).display`), "flex", "boxes with arrows have the button");
+  await p6.eval(`document.querySelector('#box-b .boxsimp').click()`);
+  assert.deepEqual((await lastCmdOf(p6)).cmd, { op: "simplify", id: "b" });
+  assert.deepEqual(await p6.eval(`daigram.query({q:"view"}).simplified`), ["b"]);
+  await p6.waitFor(`document.querySelector(".simframe").contentDocument.querySelectorAll(".box").length>=5`);
+  const inner = await p6.eval(`(()=>{const d=document.querySelector(".simframe").contentDocument; return {embed:d.body.classList.contains("embed"), boxes:[...d.querySelectorAll(".box")].map(b=>b.dataset.id).sort(), rec:d.defaultView.daigram.query({q:"view"}).recording.sink, title:d.title}})()`);
+  assert.equal(inner.embed, true);
+  assert.deepEqual(inner.boxes, ["a", "b", "c", "d", "e"], "b and the five boxes it is wired to, minus itself twice: a e d c + b");
+  assert.equal(inner.rec, "pending", "the inside never starts recording to disk");
+  assert.match(inner.title, /Simplified · /);
+  assert.equal(await p6.eval(`document.querySelector(".simtitle").textContent`).then(x => /Simplified/.test(x)), true);
+  // once per box; unknown boxes are refused; the × closes it (a recorded command)
+  assert.equal((await p6.eval(`daigram.dispatch({op:"simplify",id:"b"}).ok`)), true);
+  assert.equal(await p6.eval(`document.querySelectorAll(".simwin").length`), 1);
+  assert.equal(await p6.eval(`daigram.dispatch({op:"simplify",id:"nope"}).ok`), false);
+  await p6.eval(`recFlush()`); await sleep(300);
+  const text = fs.readFileSync(await p6.eval(`daigram.query({q:"view"}).recording.file`), "utf8");
+  assert.ok(parseLog(text).some(l => l.k === "cmd" && l.cmd.op === "simplify" && l.cmd.id === "b"), "simplify is in the recording");
+  await p6.eval(`document.querySelector(".simclose").click()`);
+  assert.deepEqual((await lastCmdOf(p6)).cmd, { op: "closeSimplify", id: "b" });
+  assert.equal(await p6.eval(`document.querySelectorAll(".simwin").length`), 0);
+  assert.equal(await p6.eval(`daigram.dispatch({op:"closeSimplify",id:"b"}).ok`), false, "nothing left to close");
+  // a replay of that session opens the window again, a later closeSimplify (no id) closes all
+  const p7 = await openPage(chrome, `http://127.0.0.1:${srv.port}/t.html`);
+  await p7.waitFor(`window.daigram`);
+  const out = await p7.eval(`daigram.replay(${JSON.stringify(text)})`);
+  assert.equal(out.ok, true, JSON.stringify(out.diverged));
+  assert.deepEqual(await p7.eval(`daigram.query({q:"view"}).simplified`), ["b"], "the replay opened it again");
+  assert.deepEqual(await p7.eval(`daigram.dispatch({op:"closeSimplify"})`), { ok: true, closed: 1 });
+  await p6.close(); await p7.close();
+});
+
+test("crc card: two columns while collapsed, its sub-canvas when expanded", opts, async () => {
+  const p8 = await openPage(chrome, `http://127.0.0.1:${srv.port}/t.html`);
+  await p8.waitFor(`window.daigram`);
+  await p8.eval(`daigram.dispatch({op:"addBox",id:"card",n:"Stream",kind:"crc",resp:["opens sockets","reconnects"],collab:["Listener"],col:40,row:2,cw:9,ch:3})`);
+  await p8.eval(`daigram.dispatch({op:"setBox",id:"card",collab:["HttpClient (ext), WebSocket (ext)",""]})`);
+  const card = await p8.eval(`(()=>{const e=document.getElementById("box-card"), c=e.querySelector(".crc"); return {cls:e.className, heads:[...c.querySelectorAll(".ch")].map(x=>x.textContent),
+    rows:[...c.querySelectorAll(".r")].map(r=>[r.textContent, [...r.nextElementSibling.children].map(x=>x.textContent)]),
+    sameLine:[...c.querySelectorAll(".r")].every(r=>Math.abs(r.getBoundingClientRect().top-r.nextElementSibling.getBoundingClientRect().top)<1),
+    bullet:getComputedStyle(c.querySelector(".c>div"),"::before").content, shown:getComputedStyle(c).display}})()`);
+  assert.match(card.cls, /k-crc/);
+  assert.deepEqual(card.heads, ["Responsibilities", "Collaborators"]);
+  assert.deepEqual(card.rows, [["opens sockets", ["HttpClient (ext)", "WebSocket (ext)"]], ["reconnects", []]], "collab[i] sits next to resp[i], one bulleted line per collaborator");
+  assert.ok(card.sameLine, "each responsibility starts on the same line as its collaborators");
+  assert.match(card.bullet, /•/);
+  assert.equal(card.shown, "grid");
+  await p8.eval(`daigram.dispatch({op:"setBox",id:"card",resp:null,collab:null})`);
+  assert.deepEqual(await p8.eval(`[...document.querySelectorAll("#box-card .crc .r")].map(x=>x.textContent)`), ["—"], "an empty card shows a dash");
+  await p8.eval(`daigram.dispatch({op:"addBox",parent:"card",id:"f",n:"field",col:0,row:0,cw:2,ch:1}); daigram.dispatch({op:"expand",id:"card"})`);
+  assert.equal(await p8.eval(`getComputedStyle(document.querySelector("#box-card .crc")).display`), "none", "expanded: the card body gives way to the members");
+  await p8.close();
+});
+
+test("sequence messages run straight across the lifelines between their ends", opts, async () => {
+  const p9 = await openPage(chrome, `http://127.0.0.1:${srv.port}/t.html`);
+  await p9.waitFor(`window.daigram`);
+  const res = await p9.eval(`[...[["la",40],["lb",46],["lc",52]].map(([id,c])=>daigram.dispatch({op:"addBox",id,n:id,kind:"lifeline",col:c,row:20,cw:3,ch:8})),
+    daigram.dispatch({op:"addWire",from:"la",to:"lc",kind:"sync",label:"across",row:23})]`);
+  assert.ok(res.every(r => r.ok), JSON.stringify(res));
+  const d = await p9.eval(`wireNodes.find(n=>W[n.wi]&&W[n.wi].label==="across").path.getAttribute("d")`);
+  const ys = [...d.matchAll(/,(-?[\d.]+)/g)].map(m => Math.round(+m[1]));
+  assert.equal(new Set(ys).size, 1, "one horizontal line through lb, not routed around it: " + d);
+  await p9.close();
+});
+
 test("opened as a plain file, recording falls back to the browser", opts, async () => {
   const p3 = await openPage(chrome, "file://" + path.join(dir, "t.html"));
   await p3.waitFor(`window.daigram && daigram.query({q:"view"}).recording.sink==="browser"`);
@@ -238,7 +308,7 @@ test("the UML showcase renders every shape, marker and zone kind", opts, async (
     const used=[...document.querySelectorAll("path.wire")].flatMap(e=>[e.getAttribute("marker-end"),e.getAttribute("marker-start")]).filter(Boolean);
     return { warn:document.querySelectorAll("path.wire.warn").length,
       decoFilled:[...document.querySelectorAll("svg.deco")].filter(s=>s.innerHTML.trim()).length,
-      needDeco:kinds.filter(k=>!["box","class","interface","enum","datatype","object","state","action"].includes(k)).length,
+      needDeco:kinds.filter(k=>!["box","class","interface","enum","datatype","object","state","action","crc"].includes(k)).length,
       shaped:document.querySelectorAll(".box.shaped").length,
       markersMissing:used.filter(u=>!document.querySelector(u.slice(4,-1))).length,
       dashed:document.querySelectorAll("path.wire.dashed").length,

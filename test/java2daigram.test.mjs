@@ -61,3 +61,56 @@ test('java2daigram: interface methods link to implementers; callbacks are descri
   assert.deepEqual(L.pts.slice(0, 4), ['events: done', 'called by: Notifier', 'outside code plugs in through: Notifier.new Notifier(Listener)'.replace('Notifier.new Notifier', 'new Notifier'), 'implemented by: App']);
   assert.equal(emitDaigram(alone, { title: 't' }).root.desc['Listener/m_onDone'].d, 'Notification hook for outside code (does nothing by default). Called by Notifier.finish().');
 });
+
+test('java2daigram --crc: collapsed classes become CRC cards with responsibilities and collaborators', { skip }, async () => {
+  const { extractJava } = await import('../java2daigram/extract.mjs');
+  const { emitDaigram } = await import('../java2daigram/emit.mjs');
+  const model = await extractJava(path.join(here, 'fixtures/java'));
+  const src = emitDaigram(model, { title: 't', crc: true });
+  const C = src.root.boxes.Client, S = src.root.boxes.Stream;
+  assert.equal(C.kind, 'crc'); assert.equal(C.cw, 9); assert.equal(C.ch, 3);
+  assert.ok(C.resp.includes('creates Stream'), C.resp.join(' | '));
+  assert.ok(C.resp.includes('start'), 'its public operation');
+  assert.ok(C.resp.includes('keeps: stream'), 'its state');
+  const row = (B, r) => B.collab[B.resp.indexOf(r)];
+  assert.equal(row(C, 'start'), 'Stream', 'start() is what talks to Stream');
+  assert.equal(row(C, 'creates Stream'), 'Stream');
+  assert.equal(row(C, 'keeps: stream'), 'Stream', 'the field holds a Stream');
+  assert.equal(C.collab.length, C.resp.length, 'one collaborator cell per responsibility');
+  assert.equal(S.resp[0], 'A stream whose discovery callback is only known after the client starts', 'the Javadoc sentence leads');
+  assert.ok(S.resp.includes('configure and run'));
+  assert.ok(S.collab.every(c => c === ''), 'Stream needs nobody (AtomicReference / Runnable are plain library types)');
+  assert.ok(C.sub && C.ecw, 'expanding still shows the members');
+  assert.ok(![...C.resp, ...S.resp, ...C.collab].some(l => /\d+ more|…/.test(l)), 'nothing is shortened on a card');
+  assert.ok(src.root.desc.Client.pts[0].startsWith('responsibility: '), 'the details pane repeats the card');
+  assert.ok(!emitDaigram(model, { title: 't' }).root.boxes.Client.kind, 'without --crc: plain class boxes');
+});
+
+test('java2daigram --seq: a sequence diagram traced from one method (callbacks, loops, other threads)', { skip }, async () => {
+  const { extractJava } = await import('../java2daigram/extract.mjs');
+  const { emitSequence } = await import('../java2daigram/seq.mjs');
+  // the Skydio wiring in miniature: start() hands this::discover to Stream, Stream.run() calls it back through the field
+  const src = emitSequence(await extractJava(path.join(here, 'fixtures/java')), { entry: 'Client.start' });
+  const R = src.root, lab = R.wires.map(w => `${w.from}>${w.to} ${w.label}`);
+  assert.deepEqual(Object.keys(R.boxes), ['caller', 'Client', 'Stream'], 'lifelines in order of appearance');
+  assert.ok(Object.values(R.boxes).every(b => b.kind === 'lifeline'));
+  assert.deepEqual(lab, ['caller>Client start()', 'Client>Stream configure(this::discover)', 'Client>Stream run()', 'Stream>Client d.run() ⇒ discover()  [this::discover]'], lab.join(' | '));
+  assert.ok(R.wires.every((w, i) => i === 0 || w.row > R.wires[i - 1].row), 'one row per message, top to bottom');
+  const opt = R.zones.find(z => z.label === 'opt [d != null]');
+  assert.ok(opt && opt.row < R.wires[3].row && R.wires[3].row < opt.row + opt.ch, 'the callback sits inside its if');
+  assert.equal(R.zones[0].label, 'sd Client.start()');
+  assert.ok(R.boxes.Stream.acts.length, 'activation bars');
+  assert.throws(() => emitSequence({ types: [], edges: [] }, { entry: 'Nope.x' }), /no method/);
+
+  // work handed to an executor runs later on its thread; a task that reschedules itself is marked, not expanded again
+  const P = emitSequence(await extractJava(path.join(here, 'fixtures/java-async')), { entry: 'Poller.start' }).root;
+  const pl = P.wires.map(w => `${w.from}>${w.to} ${w.kind} ${w.label}`);
+  assert.ok(P.boxes.ScheduledExecutorService_ext && P.boxes.ScheduledExecutorService_ext.stereo === '«library»', 'library lifeline');
+  assert.ok(pl.includes('Poller>ScheduledExecutorService_ext async execute(this::tick)'), pl.join(' | '));
+  assert.ok(pl.includes('ScheduledExecutorService_ext>Poller async tick()'), 'the task arrives from the executor');
+  assert.ok(pl.includes('Poller>Sink sync put(s)'));
+  assert.ok(pl.some(l => /async tick\(\)  ↻ again$/.test(l)), 'rescheduling itself: ↻');
+  const zl = P.zones.map(z => z.label);
+  assert.ok(zl.includes('async [later, on a ScheduledExecutorService thread]') && zl.includes('loop [for each s in List.of("a", "b")]'), zl.join(' | '));
+});
+

@@ -13,6 +13,7 @@
 {"op":"addBox","id":"color","n":"Color","kind":"enum","attrs":["RED","GREEN","BLUE"],"cls":"violet","col":15,"row":8,"cw":3,"ch":3}
 {"op":"addBox","id":"point","n":"Point","kind":"datatype","attrs":["x, y: double"],"col":21,"row":2,"cw":3,"ch":2}
 {"op":"addBox","id":"c1","n":"c1 : Circle","kind":"object","attrs":["r = 2.0"],"cls":"yellow","col":20,"row":9,"cw":4,"ch":2}
+{"op":"addBox","id":"crc","n":"Canvas","kind":"crc","s":"CRC card","resp":["paints the shapes","keeps the size"],"collab":["Shape, Drawable",""],"col":19,"row":5,"cw":5,"ch":3}
 {"op":"addWire","from":"circle","to":"shape","kind":"generalization"}
 {"op":"addWire","from":"rect","to":"shape","kind":"generalization"}
 {"op":"addWire","from":"shape","to":"drawable","kind":"realization"}

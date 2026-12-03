@@ -38,6 +38,14 @@ visual editor.
   - **Arrows go around an expanded box** unless one of their ends is that box or inside it (so arrows between
     its children, and cross-subtree arrows like `http/tbm → config/prov`, still enter it). If there's no way
     around, the arrow crosses it rather than turning red.
+- **Simplify (◎)** — the button left of ⤢ on every box that has arrows opens a **closable, draggable, resizable window**
+  inside the page with a small copy of the diagram: that box plus everything an arrow connects it to (a shrunk box stays a plain box and uses only its own arrows; one you have expanded also brings the arrows of its inside), found in the *whole*
+  model (any depth, even inside collapsed boxes; each neighbour sits inside its parent boxes, which hold only the boxes that
+  matter). Boxes keep their **relative positions** (left/right/above/below and the offsets of boxes stacked over each other,
+  as in the layout you currently see); only the empty space between them is squeezed out. Arrows are copied without paths
+  and **auto-routed**. The window is a full daigram page (hover, details, zoom, **Arrows ▾**, expand) that records nothing
+  and saves nothing. Commands: `simplify {id}` (once per box) and `closeSimplify {id?}` (no id closes all); query
+  `{"q":"simplify","id":…}` returns the small model, headless too.
 - **Code listings** — a box with `code:"…"` (and `cls:"code"`) shows it as a monospace listing under its title.
   - **Cross-subtree wires** — a wire in any level's `W` may reference a *descendant* by slash-path
     (`{from:"p1/childA", to:"p2/childB"}`, declared at the common ancestor). It renders **only when
@@ -102,8 +110,8 @@ Every UML entity is a box `kind`, an arrow `kind` or a zone `kind` — see
 
 | | kinds | extra fields |
 |---|---|---|
-| **boxes** | `class` `interface` `enum` `datatype` `object` `component` `artifact` `package` `node` `note` `actor` `usecase` `state` `action` `initial` `final` `flowfinal` `terminate` `choice` `junction` `history` `fork` `send` `accept` `time` `port` `provided` `required` `lifeline` | `stereo`, `attrs` / `ops` (compartments; state activities; enum literals; object slots), `abstract`, `acts` (lifeline activation bars `[[firstRow,lastRow]]`) |
-| **arrows** | `association` `directed` `dependency` `generalization` `realization` `aggregation` `composition` `containment` `usage` `include` `extend` `sync` `async` `reply` `create` `transition` `anchor` (default `flow` = today's arrow) | `line` / `head` / `tail` override the preset; `fromLabel` / `toLabel` (multiplicity, role); `row` = a horizontal message on that row between side-by-side boxes (`from`=`to`: self-message) |
+| **boxes** | `class` `interface` `enum` `datatype` `object` `component` `artifact` `package` `node` `note` `actor` `usecase` `state` `action` `initial` `final` `flowfinal` `terminate` `choice` `junction` `history` `fork` `send` `accept` `time` `port` `provided` `required` `lifeline` `crc` | `stereo`, `attrs` / `ops` (compartments; state activities; enum literals; object slots), `resp` / `collab` (a `crc` card, shown while collapsed: `collab[i]` = the comma-separated collaborators of `resp[i]`), `abstract`, `acts` (lifeline activation bars `[[firstRow,lastRow]]`) |
+| **arrows** | `association` `directed` `dependency` `generalization` `realization` `aggregation` `composition` `containment` `usage` `include` `extend` `sync` `async` `reply` `create` `transition` `anchor` (default `flow` = today's arrow) | `line` / `head` / `tail` override the preset; `fromLabel` / `toLabel` (multiplicity, role); `row` = a horizontal message on that row between side-by-side boxes (`from`=`to`: self-message); it may cross other lifelines below their heads |
 | **arrow tags** | any string, set with `tag` on `addWire` / `setWire` (or `"tag"` in a `.daigram.json` wire) | The toolbar's **Arrows ▾** dropdown lists the tags like a legend (checkbox, a sample of the arrow, name, count); unchecked tags are hidden (`{op:"showTag",tag,on}`, view state, not saved; `daigram.query({q:"view"}).hiddenTags` lists them). Untagged arrows are always shown. Hidden arrows free their lanes, so the rest re-route. |
 | **zones** | `frame` (name tag: `sd`, `alt`, `loop [..]`…), `boundary` (system), `lane` (swimlane) | `dividers: [[row, "[else]"]]` (frame operands) |
 

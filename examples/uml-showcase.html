@@ -115,6 +115,17 @@
   .box.k-time>.n,.box.k-provided>.n,.box.k-required>.n,.box.k-port>.n{display:block;position:absolute;top:100%;left:-24px;right:-24px;font-size:9.5px;font-weight:600;text-align:center;z-index:1}
   .box.k-time>.s,.box.k-provided>.s,.box.k-required>.s{display:none}
   .box.container>.cp{display:none}
+  /* CRC card (kind crc): name on top, Responsibilities | Collaborators below; an expanded card shows its sub-canvas instead */
+  .box.k-crc .crc{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:62% 38%;align-content:start;border:0 solid;border-top-width:1.2px;border-color:inherit;
+    position:relative;z-index:1;text-align:left;overflow:auto;scrollbar-width:thin}
+  .box.k-crc .crc::before{content:"";position:absolute;left:62%;top:0;bottom:0;border-left:1.2px solid;border-left-color:inherit;pointer-events:none}
+  .box.k-crc .crc>div{min-width:0;padding:2px 7px 2px 6px}
+  .box.k-crc .crc>.ch{font-size:8.5px;letter-spacing:.6px;text-transform:uppercase;color:#9aa7b4;padding-bottom:1px}
+  .box.k-crc .crc>.r,.box.k-crc .crc>.c{border-top:1px dashed #ffffff1f}
+  .box.k-crc .crc>.r,.box.k-crc .crc>.c>div{font-size:10.5px;line-height:1.26;color:#dbe6f0;white-space:normal;overflow-wrap:anywhere;padding-left:9px;text-indent:-9px}
+  .box.k-crc .crc>.r:not(:empty)::before,.box.k-crc .crc>.c>div::before{content:"• ";color:#9aa7b4}
+  .box.k-crc .hd{padding:3px 8px 2px} .box.k-crc .hd .s{font-size:9px}
+  .box.container>.crc{display:none}
 
   /* resize levers (edit + select) */
   .lever{position:absolute;z-index:6;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
@@ -146,6 +157,12 @@
   .toolbar button:hover{border-color:#58a6ff;color:#9ecbff}
   .toolbar button:disabled{opacity:.38;cursor:default;border-color:#30363d;color:#e6edf3}
   .toolbar .sp{flex:1} .toolbar .hint{font-size:11px;color:#9aa7b4}
+  .tagdd{position:relative;display:inline-block}
+  .tagpanel{display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:60;min-width:250px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:6px 4px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .tagpanel label{display:flex;gap:8px;align-items:center;padding:4px 10px;cursor:pointer;user-select:none;font-size:12px;color:#c9d4df;white-space:nowrap}
+  .tagpanel label:hover{background:#1c232d} .tagpanel label.off{opacity:.5}
+  .tagsamples{display:inline-flex;flex-direction:column;gap:0} .tagsample{display:block;overflow:visible}
+  .tagname{flex:1} .tagpanel small{color:#9aa7b4;font-size:11px;font-variant-numeric:tabular-nums}
   .toolbar .zoomgrp{display:flex;gap:6px;align-items:center}
   .toolbar .zoomgrp button{min-width:30px;padding:5px 8px;font-size:13px;line-height:1}
   .toolbar .zlabel{font-size:12px;color:#9aa7b4;min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
@@ -182,9 +199,10 @@
   .d-reopen:hover{border-color:#58a6ff;color:#fff}
 
   /* expandable / nested boxes */
-  .box .boxexp{position:absolute;top:3px;right:3px;width:19px;height:19px;display:none;align-items:center;justify-content:center;
+  .box .boxexp,.box .boxsimp{position:absolute;top:3px;right:3px;width:19px;height:19px;display:none;align-items:center;justify-content:center;
     padding:0;font-size:12px;line-height:1;border-radius:5px;border:1px solid #ffffff44;background:#0e1116cc;color:inherit;cursor:pointer;z-index:5}
-  .box .boxexp:hover{border-color:#58a6ff;color:#9ecbff;background:#0d2030}
+  .box .boxsimp{right:25px;font-size:11px}
+  .box .boxexp:hover,.box .boxsimp:hover{border-color:#58a6ff;color:#9ecbff;background:#0d2030}
   .box.hassub{box-shadow:0 0 0 1.5px #ffffff26,0 3px 10px rgba(0,0,0,.45)}
   .box.multi.hassub{box-shadow:var(--deck),0 0 0 1.5px #ffffff26}
   /* an expanded box becomes a translucent container holding its sub-canvas at full size */
@@ -200,8 +218,18 @@
   .box.container.red{border-color:#f8514988;background:#2a12102e}
   .box.container:hover{box-shadow:0 0 0 1.5px #58a6ff66}
   .box.droptarget{box-shadow:0 0 0 3px #2dd4bf !important}   /* re-parent drop target while dragging */
-  .box.container>.boxexp{background:#161b22e6}
-  @media (pointer:coarse){.box .boxexp{width:26px;height:26px;font-size:14px}}
+  .box.container>.boxexp,.box.container>.boxsimp{background:#161b22e6}
+  @media (pointer:coarse){.box .boxexp,.box .boxsimp{width:26px;height:26px;font-size:14px} .box .boxsimp{right:33px}}
+  /* simplified windows: a draggable, resizable, closable window holding a small copy of this page */
+  .simwin{position:fixed;z-index:80;display:flex;flex-direction:column;min-width:320px;min-height:220px;resize:both;overflow:hidden;background:#0e1116;border:1px solid #58a6ff88;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+  .simbar{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;background:#11202a;border-bottom:1px solid #30363d;cursor:move;user-select:none;touch-action:none;font-size:12px;color:#cfe2f5}
+  .simtitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .simmeta{flex:1;color:#9aa7b4;white-space:nowrap}
+  .simclose{width:22px;height:22px;padding:0;border:1px solid #30363d;border-radius:5px;background:#1c232d;color:#e6edf3;font-size:14px;line-height:1;cursor:pointer}
+  .simclose:hover{border-color:#f85149;color:#ff7b72}
+  .simframe{flex:1;width:100%;border:0;background:#0e1116}
+  /* the page inside a simplified window: no title, no file / recording buttons */
+  body.embed .headinfo,body.embed #btnInfo,body.embed #btnSave,body.embed #btnReset,body.embed #btnExport,body.embed #btnSaveFile,body.embed #btnLog,body.embed #btnReplay,body.embed #btnImport,body.embed #btnEdit,body.embed .hint{display:none !important}
+  body.embed{padding-top:4px}
   #crumbBar{display:none;margin-top:8px;gap:6px;align-items:center;flex-wrap:wrap}
   #crumbBar.on{display:flex}
   #crumbBar .crumb{background:#1c232d;color:#cfe2f5;border:1px solid #30363d;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
@@ -223,7 +251,6 @@
     <button id="btnReset">Reset</button>
     <button id="btnExport">Export ⤓</button>
     <button id="btnSaveFile" title="Write this layout back to an .html file (Chrome/Edge; else downloads)">Save to file ⤓</button>
-    <button id="btnRec" title="Recording every user action for debugging — click to pause" style="border-color:#ff7b72aa;color:#ff7b72">⏺ Rec</button>
     <button id="btnLog" title="Download the recorded action log (JSONL)">Log ⤓</button>
     <button id="btnReplay" title="Replay a recorded session (.jsonl) from its starting state">Replay ⤒</button>
     <input type="file" id="fileReplay" accept=".jsonl,application/x-ndjson,application/json" style="display:none">
@@ -246,7 +273,7 @@
       <button id="btnRedo" title="Redo (⌘/Ctrl+⇧Z)" disabled>↷ Redo</button>
       <button id="btnCopyCfg" title="Copy the GRID/BOX/W config">Copy config</button>
     </span>
-    <span class="hint">layout auto-restores on reload (saved in this browser)</span>
+    <span class="hint"><span id="recStatus" style="color:#ff7b72">●</span> every action is recorded · layout auto-restores on reload</span>
   </div>
 </header>
 <div class="layout">
@@ -287,7 +314,7 @@ const BOX_CLS=["blue","red","db","multi","violet","yellow"], WIRE_STYLES=["blue"
 /* ---- UML: box kinds (shapes), arrow kinds (presets of line + end markers), markers ---- */
 const BOX_KINDS=["box","class","interface","enum","datatype","object","component","artifact","package","node","note","actor","usecase",
   "state","action","initial","final","flowfinal","terminate","choice","junction","history","fork","send","accept","time",
-  "port","provided","required","lifeline"];
+  "port","provided","required","lifeline","crc"];
 const MARKERS=["none","arrow","open","triangle","diamond","fdiamond","circle","plus","cross"], LINES=["solid","dashed","dotted"];
 // head = marker at `to`, tail = marker at `from` (aggregation/composition: from = the whole, to = the part)
 const WIRE_KINDS={
@@ -357,21 +384,23 @@ function addBoxClasses(names){ for(const n of names)if(/^[A-Za-z][\w-]*$/.test(n
         effect:true = has an outside side effect (download, reload…) and is skipped on replay. ---- */
 const COMMANDS={
   addBox:{doc:"Add a box. Returns {fid}. parent = the box whose sub-canvas receives it (created if missing); omit for the root. id defaults to n0, n1, …",
-    args:{parent:"parent",id:"id",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"str",attrs:"texts",ops:"texts",abstract:"bool",acts:"spans",code:"str",
+    args:{parent:"parent",id:"id",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"str",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",abstract:"bool",acts:"spans",code:"str",
           col:"nat!",row:"nat!",cw:"pos!",ch:"pos!"}},
   moveBox:{doc:"Move a box within its level (new top-left cell).",args:{id:"fid!",col:"nat!",row:"nat!"}},
   resizeBox:{doc:"Set a box's whole cell rectangle within its level.",args:{id:"fid!",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!"}},
-  setBox:{doc:"Change a box's props: title n, subtitle s, classes cls, UML kind (shape), stereotype, attrs / ops (class compartments; state activities; enum literals; object slots), abstract, acts (lifeline activation bars), code listing. null removes.",
-    args:{id:"fid!",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"text",attrs:"texts",ops:"texts",abstract:"bool",acts:"spans",code:"text"}},
+  setBox:{doc:"Change a box's props: title n, subtitle s, classes cls, UML kind (shape), stereotype, attrs / ops (class compartments; state activities; enum literals; object slots), resp / collab (kind crc: a CRC card, shown while the box is collapsed; collab[i] = the collaborators of resp[i], comma-separated, \"\" for none), abstract, acts (lifeline activation bars), code listing. null removes.",
+    args:{id:"fid!",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"text",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",abstract:"bool",acts:"spans",code:"text"}},
   deleteBox:{doc:"Delete a box, its sub-canvas, and every wire touching it.",args:{id:"fid!"}},
-  reparentBox:{doc:"Move a box (with its subtree) into another level at (col,row). Wires that would then cross levels are dropped. Returns {fid}.",
+  reparentBox:{doc:"Move a box (with its subtree) into another level at (col,row). Arrows attached to it are kept: re-attached to its new path and stored at the level that now joins their two ends (an explicit path/row, being level-local, is dropped → auto-routed). Returns {fid}.",
     args:{id:"fid!",parent:"parent!",col:"nat!",row:"nat!"}},
-  addSub:{doc:"Give a box an empty sub-canvas (makes it expandable).",args:{id:"fid!"}},
-  addWire:{doc:"Add an arrow from -> to (box paths). kind = UML arrow preset (generalization, composition, dependency, sync…); line/head/tail override it; fromLabel/toLabel = texts at the ends (multiplicity, role). Auto-routed unless path or row is given: path = free cells, local to the level, from next to `from` to next to `to`; row = a horizontal arrow on that row between two side-by-side boxes (sequence message; from = to: a self-message). path/row need both boxes in the same level. Returns {level,nth}.",
-    args:{from:"fid!",to:"fid!",kind:"wireKind",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
+  setOpenSize:{doc:"Set the EXPANDED size of a box with a sub-canvas: cw x ch = the drawing area inside it (cells), separate from its collapsed cw/ch. col/row optionally move the box. The sub-canvas is then shown at its own coordinates (not re-centred), so drawing inside never shifts what is there; the first call re-bases existing content to (0,0).",
+    args:{id:"fid!",cw:"pos!",ch:"pos!",col:"nat",row:"nat"}},
+  addSub:{doc:"Give a box an empty sub-canvas (makes it expandable), with an 8x5 drawing area when expanded (see setOpenSize).",args:{id:"fid!"}},
+  addWire:{doc:"Add an arrow from -> to (box paths). kind = UML arrow preset (generalization, composition, dependency, sync…); tag = a free keyword (e.g. calls) the page can show / hide arrows by (see showTag); line/head/tail override it; fromLabel/toLabel = texts at the ends (multiplicity, role). Auto-routed unless path or row is given: path = free cells, local to the level, from next to `from` to next to `to`; row = a horizontal arrow on that row between two side-by-side boxes (sequence message; from = to: a self-message). path/row need both boxes in the same level. Returns {level,nth}.",
+    args:{from:"fid!",to:"fid!",kind:"wireKind",tag:"str",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
           path:"path",row:"rowOrNull",fromSide:"side",toSide:"side"}},
   setWire:{doc:"Change an arrow, identified by from/to (+ nth when several share both ends). null clears path / sides.",
-    args:{from:"fid!",to:"fid!",nth:"nat",kind:"wireKind",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
+    args:{from:"fid!",to:"fid!",nth:"nat",kind:"wireKind",tag:"text",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
           path:"path",row:"rowOrNull",fromSide:"side",toSide:"side"}},
   deleteWire:{doc:"Delete an arrow (from/to, + nth).",args:{from:"fid!",to:"fid!",nth:"nat"}},
   addZone:{doc:"Add a grouping rectangle to a level. Returns {index}.",args:{parent:"parent",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!",label:"str",kind:"zoneKind",dividers:"dividers"}},
@@ -391,6 +420,9 @@ const COMMANDS={
   setMode:{view:true,doc:"Enter / leave edit mode.",args:{edit:"bool!"}},
   setTool:{view:true,doc:"Pick the edit tool.",args:{tool:"tool!"}},
   select:{view:true,doc:"Pin a visible box (details pane + highlight); null clears.",args:{id:"fidOrNull!"}},
+  showTag:{view:true,doc:"Show or hide every arrow carrying this tag (view only, not saved in the model). Untagged arrows are always shown.",args:{tag:"str!",on:"bool!"}},
+  simplify:{view:true,doc:"Open a window with a simplified copy: this box (a shrunk box stays a plain box; an expanded one brings its inside arrows) and everything an arrow connects it to (any depth, even inside collapsed boxes), brought together, relative positions kept, arrows auto-routed. Closable; opens once per box.",args:{id:"fid!"}},
+  closeSimplify:{view:true,doc:"Close the simplified window of a box (id), or all of them (no id).",args:{id:"fid"}},
   showFlow:{view:true,doc:"Highlight a named flow.",args:{label:"str!"}},
   zoom:{view:true,doc:"Set the zoom factor (0.1 - 3).",args:{zoom:"num!"}},
   fit:{view:true,doc:"Turn auto-fit on / off.",args:{on:"bool!"}},
@@ -405,7 +437,6 @@ const COMMANDS={
   saveToFile:{view:true,effect:true,doc:"Write the layout into an .html file.",args:{}},
   copyConfig:{view:true,effect:true,doc:"Copy the GRID/BOX/W config to the clipboard.",args:{}},
   downloadLog:{view:true,effect:true,doc:"Download the recording as JSONL.",args:{}},
-  record:{view:true,effect:true,doc:"Pause / resume recording.",args:{on:"bool!"}},
   reset:{view:true,effect:true,doc:"Forget the saved layout and reload the page.",args:{}},
 };
 const QUERIES={
@@ -414,6 +445,8 @@ const QUERIES={
   level:{doc:"The boxes, wires and zones of one level (box paths + local cells).",args:{parent:"parent"}},
   box:{doc:"One box: geometry, props, whether it has a sub-canvas.",args:{id:"fid!"}},
   free:{doc:"Is a cell rectangle free in a level?",args:{parent:"parent",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!",except:"id"}},
+  tags:{doc:"The arrow tags in use, with how many arrows carry each ({tags:{calls:12,…}, untagged:n}). Hide / show them with the showTag command.",args:{}},
+  simplify:{doc:"A small model of one box and everything an arrow connects it to (any depth, even inside collapsed boxes), each neighbour inside its parent boxes (the box itself counts its inside arrows only when it is in `expanded`; a shrunk box stays a plain box), positions kept in relative order but squeezed together. Returns {root, focus, expanded, neighbours, arrows}; the page shows it in a window (command simplify). expanded = the boxes you currently have open (their layout orders the neighbours).",args:{id:"fid!",expanded:"fids"}},
   hash:{doc:"Stable hash of the model (used to check replays).",args:{}},
   layout:{doc:"The expanded view for a set of expanded boxes (all:true = everything): flattened box rects, zones, and any overlapping box pairs (should be none).",args:{expanded:"fids",all:"bool"}},
   view:{view:true,doc:"Live page only: mode, tool, zoom, expanded boxes, displayed geometry, red (unroutable) arrows, recording status.",args:{}},
@@ -513,8 +546,9 @@ function findWire(root,from,to,nth){ nth=nth||0;
     let k=0; for(let i=0;i<D.W.length;i++){ const w=D.W[i]; if(w.from===s.lf&&w.to===s.lt){ if(k===nth)return Object.assign({D,i,w},s); k++; } } }
   fail("no wire "+from+" -> "+to+(nth?" #"+nth:"")); }
 // Optional fields: "", null and false remove the field (the model stays minimal and backward compatible).
-const WIRE_PROPS=["kind","label","fromLabel","toLabel","style","line","head","tail","path","row","fromSide","toSide"];
-const BOX_PROPS=["kind","stereo","attrs","ops","abstract","acts","code"];
+const WIRE_PROPS=["kind","tag","label","fromLabel","toLabel","style","line","head","tail","path","row","fromSide","toSide"];
+const BOX_PROPS=["kind","stereo","attrs","ops","resp","collab","abstract","acts","code","ecw","ech"];   // ecw/ech: expanded drawing area (setOpenSize)
+const OPEN_DEFAULT=[8,5];
 const copyVal=v=>Array.isArray(v)?JSON.parse(JSON.stringify(v)):v;
 function setProps(o,c,keys){ for(const k of keys)if(c[k]!==undefined){ const v=c[k];
   if(v===null||v===""||v===false||(k==="kind"&&(v==="box"||v==="flow")))delete o[k]; else o[k]=copyVal(v); } }
@@ -524,6 +558,7 @@ function checkRow(D,lf,lt,row){
   const rc=rowCells(A,B,row); if(!rc)fail('"'+lf+'" and "'+lt+'" overlap in columns — a row arrow needs them side by side');
   for(const[x,r]of [[A,row],[B,rc.endRow]])if(r<x.row||r>=x.row+x.ch)fail("row "+r+" is outside box rows "+x.row+"-"+(x.row+x.ch-1));
   for(const[c,r] of rc.cells)for(const k in D.BOX){ const o=D.BOX[k];
+    if(o.kind==="lifeline"&&r>o.row&&r<o.row+o.ch&&c>=o.col&&c<o.col+o.cw)continue;   // a lifeline is see-through below its head: messages cross it
     if(c>=o.col&&c<o.col+o.cw&&r>=o.row&&r<o.row+o.ch)fail("row arrow cell ["+c+","+r+'] is inside box "'+k+'"'); }
 }
 function checkWireGeom(D,lf,lt,w){ if(w.path&&w.row!==undefined)fail("give either path or row, not both");
@@ -553,15 +588,28 @@ const OPS={
     const tb=c.parent?needBox(root,c.parent):null, td=c.parent?(tb.sub?normDiag(tb.sub,root.GRID):null):root, r={col:c.col,row:c.row,cw:b.cw,ch:b.ch};
     if(td===src.diag){ checkFree(td,r,src.id); b.col=r.col; b.row=r.row; fitGrid(td,r); return {fid:c.id}; }   // same level: plain move, wires kept
     if(td)checkFree(td,r,null);
-    // only wires wholly inside the moved subtree's own levels survive; anything crossing (or pointing into it from above) is dropped
-    walkWires(root,(D,i,f,t,pre)=>{ const fi=inMoved(f),ti=inMoved(t); if(fi!==ti||(fi&&ti&&!inMoved(pre)))D.W.splice(i,1); });
+    // arrows touching the subtree from levels OUTSIDE it are lifted out, then re-attached after the move (those inside move along)
+    const lifted=[];
+    walkWires(root,(D,i,f,t,pre)=>{ if(inMoved(pre)||!(inMoved(f)||inMoved(t)))return; lifted.unshift({w:D.W[i],f,t}); D.W.splice(i,1); });
     const desc=src.diag.DESC&&src.diag.DESC[src.id];
     delete src.diag.BOX[src.id]; if(src.diag.DESC)delete src.diag.DESC[src.id];
     const L=td||(tb.sub=normDiag({},root.GRID)), nid=uniqueId(L,src.id);
     b.col=r.col; b.row=r.row; L.BOX[nid]=b; if(desc)L.DESC[nid]=desc; fitGrid(L,r);
-    const fid=join(c.parent,nid); remapFlows(root,n=>inMoved(n)?fid+n.slice(c.id.length):n);
-    return {fid}; },
-  addSub(root,c){ const b=needBox(root,c.id); if(b.sub)fail('box "'+c.id+'" already has a sub-canvas'); b.sub=normDiag({},root.GRID); },
+    const fid=join(c.parent,nid), moved=n=>inMoved(n)?fid+n.slice(c.id.length):n; remapFlows(root,moved);
+    for(const {w,f,t} of lifted){ const nf=moved(f), nt=moved(t), s=splitAt(nf,nt,commonDepth(nf,nt)), D=s.anc?normDiag(boxByFid(root,s.anc).sub,root.GRID):root;
+      const nw=Object.assign({},w,{from:s.lf,to:s.lt}); delete nw.path; delete nw.row; if(nf===nt)continue; D.W.push(nw); }
+    return {fid,rewired:lifted.length}; },
+  addSub(root,c){ const b=needBox(root,c.id); if(b.sub)fail('box "'+c.id+'" already has a sub-canvas'); b.sub=normDiag({},root.GRID); b.ecw=OPEN_DEFAULT[0]; b.ech=OPEN_DEFAULT[1]; },
+  setOpenSize(root,c){ const b=needBox(root,c.id); if(!b.sub)fail('box "'+c.id+'" has no sub-canvas (addSub first)');
+    const S=normDiag(b.sub,root.GRID); let shift=[0,0];
+    if(c.col!==undefined||c.row!==undefined){ const p=parentOf(root,c.id), r={col:c.col!==undefined?c.col:b.col,row:c.row!==undefined?c.row:b.row,cw:b.cw,ch:b.ch};
+      checkFree(p.diag,r,p.id); b.col=r.col; b.row=r.row; fitGrid(p.diag,r); }
+    if(!b.ecw){   // auto-fit → sized: re-base the content to (0,0) so switching to "own coordinates" moves nothing on screen
+      let mc=Infinity,mr=Infinity; for(const k in S.BOX){mc=Math.min(mc,S.BOX[k].col);mr=Math.min(mr,S.BOX[k].row);} S.ZONES.forEach(z=>{mc=Math.min(mc,z.col);mr=Math.min(mr,z.row);});
+      if(isFinite(mc)&&(mc||mr)){ for(const k in S.BOX){S.BOX[k].col-=mc;S.BOX[k].row-=mr;} S.ZONES.forEach(z=>{z.col-=mc;z.row-=mr;});
+        S.W.forEach(w=>{ if(w.path)w.path=w.path.map(([x,y])=>[x-mc,y-mr]); if(w.row!==undefined)w.row-=mr; }); shift=[-mc,-mr]; } }
+    b.ecw=c.cw; b.ech=c.ch; S.GRID.cols=Math.max(S.GRID.cols,c.cw); S.GRID.rows=Math.max(S.GRID.rows,c.ch);
+    return {rebased:shift}; },
   addWire(root,c){ needBox(root,c.from); needBox(root,c.to);
     const s=splitAt(c.from,c.to,commonDepth(c.from,c.to)), D=s.anc?normDiag(boxByFid(root,s.anc).sub,root.GRID):root;
     const w={from:s.lf,to:s.lt}; setWireFields(w,c); checkWireGeom(D,s.lf,s.lt,w);
@@ -641,17 +689,18 @@ function layoutGroup(G){
   const r1=ext(k=>k.col+k.cw,G.kids),        b1=ext(k=>k.row+k.ch,G.kids);
   G.cw=G.box.cw+Math.max(0,r1-r0); G.ch=G.box.ch+Math.max(0,b1-b0);
 }
-function layoutLevel(D,prefix,depth,expanded,g){
+function layoutLevel(D,prefix,depth,expanded,g,literal){   // literal: keep the level's own coordinates (a sized container), else re-centre on its content
   D=normDiag(D,g); g=g||D.GRID;
   const eff={};
   for(const id in D.BOX){ const b=D.BOX[id];
     eff[id]={fid:prefix+id,id,col:b.col,row:b.row,cw:b.cw,ch:b.ch,box:b,hasSub:!!b.sub,container:false}; }
   for(const id in eff){ const e=eff[id];
     if(e.hasSub&&expanded.has(e.fid)){
-      const ch=layoutLevel(e.box.sub,e.fid+"/",depth+1,expanded,g);
+      const sized=!!e.box.ecw, ch=layoutLevel(e.box.sub,e.fid+"/",depth+1,expanded,g,sized);
       e._child=ch; e.container=true;
-      e.cw=Math.max(e.box.cw,ch.w+2*NEST_M);
-      e.ch=Math.max(e.box.ch,NEST_HEAD+ch.h+2*NEST_M);
+      e.cw=Math.max(e.box.cw,Math.max(ch.w,e.box.ecw||0)+2*NEST_M);
+      e.ch=Math.max(e.box.ch,NEST_HEAD+Math.max(ch.h,e.box.ech||0)+2*NEST_M);
+      e._lo=[NEST_M-ch.minC,NEST_HEAD+NEST_M-ch.minR];   // where the sub-canvas (0,0) sits, relative to the container's top-left
     } }
   // group tree: each box / zone belongs to the smallest zone that fully contains it (ties: earlier zone wins)
   const zs=D.ZONES.map((z,i)=>({zi:i,z,box:{col:z.col,row:z.row,cw:z.cw,ch:z.ch},col:z.col,row:z.row,cw:z.cw,ch:z.ch,kids:[]}));
@@ -667,7 +716,7 @@ function layoutLevel(D,prefix,depth,expanded,g){
   let boxes=[], wires=[], zones=[];
   for(const id in eff){ const e=eff[id];
     const props={}; for(const k of BOX_PROPS)if(e.box[k]!==undefined)props[k]=e.box[k];
-    boxes.push(Object.assign(props,{fid:e.fid,id:e.id,col:e.col,row:e.row,cw:e.cw,ch:e.ch,depth,container:e.container,hasSub:e.hasSub,
+    boxes.push(Object.assign(props,{fid:e.fid,id:e.id,col:e.col,row:e.row,cw:e.cw,ch:e.ch,depth,container:e.container,hasSub:e.hasSub,_lo:e._lo,
       n:e.box.n,s:e.box.s,cls:e.box.cls,desc:D.DESC[id],_basebox:e.box,_diag:D}));   // back-refs for editing the model
     if(e.container){ const oc=e.col+NEST_M, orow=e.row+NEST_HEAD+NEST_M;
       for(const cb of e._child.boxes) boxes.push(Object.assign({},cb,{col:cb.col+oc,row:cb.row+orow}));
@@ -680,8 +729,9 @@ function layoutLevel(D,prefix,depth,expanded,g){
   const acc=(c,r,cw,ch)=>{minC=Math.min(minC,c);minR=Math.min(minR,r);maxC=Math.max(maxC,c+cw);maxR=Math.max(maxR,r+ch);};
   boxes.forEach(b=>acc(b.col,b.row,b.cw,b.ch)); zones.forEach(z=>acc(z.col,z.row,z.cw,z.ch));
   if(!isFinite(minC)){minC=0;minR=0;maxC=0;maxR=0;}
+  if(literal){minC=0;minR=0;}
   boxes.forEach(b=>{b.col-=minC;b.row-=minR;}); zones.forEach(z=>{z.col-=minC;z.row-=minR;});
-  return {boxes,wires,zones,w:maxC-minC,h:maxR-minR};
+  return {boxes,wires,zones,w:maxC-minC,h:maxR-minR,minC,minR};
 }
 // Overlapping pairs in a flattened layout (a box may only overlap its own ancestors/descendants).
 function layoutOverlaps(boxes){ const out=[], kin=(a,b)=>a.indexOf(b+"/")===0||b.indexOf(a+"/")===0;
@@ -702,13 +752,63 @@ function levelInfo(root,parent){ const D=needLevel(root,parent);
   const seen={}, wires=D.W.map(w=>{const k=w.from+"\u0000"+w.to, nth=seen[k]=(seen[k]===undefined?0:seen[k]+1);
     const o={from:join(parent,w.from),to:join(parent,w.to),nth}; for(const p of WIRE_PROPS)if(w[p]!==undefined)o[p]=copyVal(w[p]); return o;});
   return {parent,grid:{...D.GRID},boxes,wires,zones:D.ZONES.map((z,index)=>Object.assign({index},z))}; }
+/* ---- simplify: a new, small model holding one box and everything an arrow connects it to ----
+   Neighbours are found in the WHOLE model (any depth, even inside collapsed boxes); each one keeps its parents as
+   containers (holding only the boxes that matter). Positions keep their relative order (left/right/above/below, from
+   the layout the user sees) while the empty space is squeezed out. Arrows are copied without paths: they auto-route. */
+const SIMP_GAP=3;   // empty cells kept between neighbours: room for arrows and their labels
+function compactItems(items){   // items {ox,oy,ow,oh (original rect), w,h (new size)} -> sets x,y
+  const left=(a,b)=>a.ox+a.ow<=b.ox, above=(a,b)=>a.oy+a.oh<=b.oy, needX=items.map(()=>[]), needY=items.map(()=>[]);
+  items.forEach((b,i)=>items.forEach((a,j)=>{ if(i===j)return; if(left(a,b))needX[i].push(j); if(above(a,b))needY[i].push(j); }));   // a pair apart on both axes keeps both orders
+  const order=k=>items.map((_,i)=>i).sort((p,q)=>items[p][k]-items[q][k]);
+  // boxes stacked over each other (their x-ranges overlap) keep their original horizontal offset; same for boxes side by side (y)
+  const xov=(a,b)=>a.ox<b.ox+b.ow&&b.ox<a.ox+a.ow, yov=(a,b)=>a.oy<b.oy+b.oh&&b.oy<a.oy+a.oh;
+  const done=[]; for(const i of order("ox")){ let x=1; for(const j of needX[i])x=Math.max(x,items[j].x+items[j].w+SIMP_GAP);
+    for(const j of done)if(xov(items[i],items[j]))x=Math.max(x,items[j].x+items[i].ox-items[j].ox); items[i].x=x; done.push(i); }
+  done.length=0; for(const i of order("oy")){ let y=1; for(const j of needY[i])y=Math.max(y,items[j].y+items[j].h+SIMP_GAP);
+    for(const j of done)if(yov(items[i],items[j]))y=Math.max(y,items[j].y+items[i].oy-items[j].oy); items[i].y=y; done.push(i); }
+}
+function simplifyModel(root,fid,expandedList){
+  needBox(root,fid);
+  // A box you have open owns the arrows of its inside (its members); a box that is shrunk is just itself: only ITS arrows count and it stays a plain box.
+  const open=(expandedList||[]).includes(fid), inside=f=>f.indexOf(fid+"/")===0, inF=f=>f===fid||(open&&inside(f)), att=[];
+  walkWires(root,(D,i,from,to)=>{ if(inF(from)!==inF(to)&&(open||!(inside(from)||inside(to)))&&boxByFid(root,from)&&boxByFid(root,to))att.push({w:D.W[i],from,to}); });   // arrows that leave the box (or its inside)
+  att.reverse();
+  const P=new Set([fid]); att.forEach(a=>{ P.add(a.from); P.add(a.to); });
+  const S=new Set(), kids=new Map(), parentFid=f=>f.indexOf("/")<0?"":f.slice(0,f.lastIndexOf("/"));
+  P.forEach(f=>{ const p=f.split("/"); for(let k=1;k<=p.length;k++)S.add(p.slice(0,k).join("/")); });
+  S.forEach(f=>{ const pf=parentFid(f); if(!kids.has(pf))kids.set(pf,[]); kids.get(pf).push(f); });
+  const ex=new Set((expandedList||[]).filter(f=>{ const b=boxByFid(root,f); return b&&b.sub; })); S.forEach(f=>{ if(kids.has(f))ex.add(f); });
+  const R=new Map(layoutLevel(root,"",0,ex,root.GRID).boxes.map(b=>[b.fid,b]));
+  const mini=normDiag({GRID:{cols:12,rows:8,cell:root.GRID.cell,gap:root.GRID.gap}}), made=new Map();
+  const build=list=>{
+    const items=list.map(f=>{ const b=boxByFid(root,f), r=R.get(f), it={f,b,ox:r.col,oy:r.row,ow:r.cw,oh:r.ch};
+      if(kids.has(f)){ it.lv=build(kids.get(f)); it.w=Math.max(b.cw,it.lv.w+2*NEST_M); it.h=Math.max(b.ch,NEST_HEAD+it.lv.h+2*NEST_M); }
+      else { it.w=b.cw; it.h=b.ch; }
+      return it; });
+    compactItems(items);
+    return {items,w:Math.max(...items.map(it=>it.x+it.w))+1,h:Math.max(...items.map(it=>it.y+it.h))+1};
+  };
+  const fill=(D,lv)=>{ for(const it of lv.items){ const b=it.b, o={n:b.n,s:b.s||"",cls:b.cls||"",col:it.x,row:it.y,cw:b.cw,ch:b.ch};
+      for(const k of BOX_PROPS)if(b[k]!==undefined&&k!=="ecw"&&k!=="ech")o[k]=copyVal(b[k]);
+      if(it.lv){ o.ecw=it.lv.w; o.ech=it.lv.h; o.sub=normDiag({GRID:{cols:it.lv.w+1,rows:it.lv.h+1,cell:root.GRID.cell,gap:root.GRID.gap}}); fill(o.sub,it.lv); }
+      D.BOX[it.f.split("/").pop()]=o; made.set(it.f,o);
+      const pd=parentOf(root,it.f), d=pd.diag&&pd.diag.DESC&&pd.diag.DESC[pd.id]; if(d)D.DESC[it.f.split("/").pop()]=copyVal(d); } };
+  const top=build(kids.get("")); fill(mini,top); mini.GRID.cols=top.w+1; mini.GRID.rows=top.h+1;
+  for(const a of att){ const sp=splitAt(a.from,a.to,commonDepth(a.from,a.to)), D=sp.anc?made.get(sp.anc).sub:mini, w={from:sp.lf,to:sp.lt};
+    for(const k of WIRE_PROPS)if(a.w[k]!==undefined&&!["path","row","fromSide","toSide"].includes(k))w[k]=copyVal(a.w[k]);
+    D.W.push(w); }
+  return {root:serializeDiagram(mini),focus:fid,expanded:[...made.keys()].filter(f=>made.get(f).sub),neighbours:P.size-1,arrows:att.length};
+}
 const QOPS={
+  simplify:(root,q)=>simplifyModel(root,q.id,q.expanded),
   commands:()=>catalog(),
   tree:root=>serializeDiagram(root),
   level:(root,q)=>levelInfo(root,q.parent||""),
   box:(root,q)=>{ const b=needBox(root,q.id); const o={fid:q.id,n:b.n,s:b.s||"",cls:b.cls||"",col:b.col,row:b.row,cw:b.cw,ch:b.ch,hasSub:!!b.sub}; for(const k of BOX_PROPS)if(b[k]!==undefined)o[k]=copyVal(b[k]);
     if(b.sub)o.children=Object.keys(b.sub.BOX||{}); return o; },
   free:(root,q)=>{ const D=needLevel(root,q.parent), k=hitSibling(D,q,q.except===undefined?null:q.except); return {free:k===null,overlaps:k}; },
+  tags:root=>{ const tags={}; let untagged=0; walkWires(root,(D,i)=>{ const t=D.W[i].tag; if(t)tags[t]=(tags[t]||0)+1; else untagged++; }); return {tags,untagged}; },
   hash:root=>({hash:hash(root)}),
   layout:(root,q)=>{ const ex=new Set(q.all?allSubFids(root,"",[]):(q.expanded||[])), L=layoutLevel(root,"",0,ex,root.GRID);
     return {expanded:[...ex],w:L.w,h:L.h,boxes:L.boxes.map(b=>({fid:b.fid,col:b.col,row:b.row,cw:b.cw,ch:b.ch,container:b.container})),
@@ -727,19 +827,21 @@ function unknownFields(root){ const bx=new Set(), wx=new Set();
     (D.W||[]).forEach(w=>{ for(const x in w)if(!WIRE_FIELDS.includes(x))wx.add(x); }); })(root);
   return {box:[...bx],wire:[...wx]}; }
 return {VERSION,unknownFields,BOX_PROPS,WIRE_PROPS,COMMANDS,QUERIES,TYPES,validate,catalog,apply,query,hash,boxClassesInCss,addBoxClasses,BOX_KINDS,WIRE_KINDS,MARKERS,wireLook,rowCells,layoutLevel,layoutOverlaps,NEST_M,NEST_HEAD,normDiag,boxByFid,parentOf,allSubFids,
-        serializeDiagram,buildDiagram,stateRoot,configText,spliceConfig,touches};
+        serializeDiagram,buildDiagram,stateRoot,configText,spliceConfig,touches,walkWires};
 })();
 </script>
 <script>
 "use strict";
 const SVGNS="http://www.w3.org/2000/svg";
-let BUILD="src-532db7180f";   // build_pipeline.py stamps a unique value per deploy, so a redeploy ignores stale saved layouts
+let BUILD="src-259065541e";   // build_pipeline.py stamps a unique value per deploy, so a redeploy ignores stale saved layouts
+// EMBED is set by the page that opens a simplified window ({expanded, select}): this page is then the inside of that window
+let EMBED=null;
 let SOURCE=null;   // set by `daigram.mjs serve` when this page edits a .daigram.json — Save then writes the diagram back to that file
 const HTML_SRC="<!DOCTYPE html>\n"+document.documentElement.outerHTML;   // pristine page source (captured before any dynamic DOM) — used by "Save to file"
 
 /* ============================ CONFIG (edit this) ============================ */
 let GRID={"cols":45,"rows":36,"cell":64,"gap":5};
-let BOX={"shape":{"n":"Shape","s":"","cls":"","col":2,"row":2,"cw":4,"ch":3,"kind":"class","attrs":["# id: UUID","# origin: Point"],"ops":["+ area(): double","+ move(dx, dy)"],"abstract":true},"circle":{"n":"Circle","s":"","cls":"","col":1,"row":9,"cw":4,"ch":3,"kind":"class","attrs":["- r: double"],"ops":["+ area(): double"]},"rect":{"n":"Rect","s":"","cls":"","col":7,"row":9,"cw":4,"ch":3,"kind":"class","attrs":["- w, h: double"],"ops":["+ area(): double"]},"drawable":{"n":"Drawable","s":"","cls":"blue","col":9,"row":2,"cw":4,"ch":2,"kind":"interface","ops":["+ draw(c: Canvas)"]},"canvas":{"n":"Canvas","s":"","cls":"","col":15,"row":2,"cw":4,"ch":3,"kind":"class","attrs":["- size: Point"],"ops":["+ paint()"]},"color":{"n":"Color","s":"","cls":"violet","col":15,"row":8,"cw":3,"ch":3,"kind":"enum","attrs":["RED","GREEN","BLUE"]},"point":{"n":"Point","s":"","cls":"","col":21,"row":2,"cw":3,"ch":2,"kind":"datatype","attrs":["x, y: double"]},"c1":{"n":"c1 : Circle","s":"","cls":"yellow","col":20,"row":9,"cw":4,"ch":2,"kind":"object","attrs":["r = 2.0"]},"operator":{"n":"Operator","s":"","cls":"","col":27,"row":3,"cw":2,"ch":2,"kind":"actor"},"admin":{"n":"Admin","s":"","cls":"","col":27,"row":7,"cw":2,"ch":2,"kind":"actor"},"uctrack":{"n":"Track drone","s":"","cls":"blue","col":32,"row":3,"cw":4,"ch":2,"kind":"usecase"},"ucclass":{"n":"Classify","s":"","cls":"blue","col":39,"row":3,"cw":4,"ch":2,"kind":"usecase"},"ucmit":{"n":"Mitigate","s":"","cls":"red","col":32,"row":7,"cw":4,"ch":2,"kind":"usecase"},"ucconf":{"n":"Configure","s":"","cls":"blue","col":39,"row":7,"cw":4,"ch":2,"kind":"usecase"},"st0":{"n":"start","s":"","cls":"","col":1,"row":18,"cw":1,"ch":1,"kind":"initial"},"idle":{"n":"Idle","s":"","cls":"","col":3,"row":17,"cw":4,"ch":3,"kind":"state","attrs":["entry / reset()"]},"tracking":{"n":"Tracking","s":"","cls":"blue","col":10,"row":17,"cw":4,"ch":3,"kind":"state","attrs":["do / follow()","exit / log()"]},"lost":{"n":"lost?","s":"","cls":"","col":17,"row":18,"cw":1,"ch":1,"kind":"choice"},"stEnd":{"n":"end","s":"","cls":"","col":22,"row":18,"cw":1,"ch":1,"kind":"final"},"hist":{"n":"H*","s":"","cls":"","col":11,"row":21,"cw":1,"ch":1,"kind":"history"},"halt":{"n":"halt","s":"","cls":"","col":22,"row":21,"cw":1,"ch":1,"kind":"terminate"},"jn":{"n":"junction","s":"","cls":"","col":17,"row":21,"cw":1,"ch":1,"kind":"junction"},"a0":{"n":"start","s":"","cls":"","col":27,"row":15,"cw":1,"ch":1,"kind":"initial"},"detect":{"n":"Detect","s":"","cls":"","col":29,"row":14,"cw":3,"ch":2,"kind":"action"},"fork":{"n":"fork","s":"","cls":"","col":33,"row":14,"cw":1,"ch":2,"kind":"fork"},"notify":{"n":"Notify","s":"","cls":"blue","col":35,"row":14,"cw":3,"ch":2,"kind":"send"},"jam":{"n":"Jam","s":"","cls":"red","col":35,"row":19,"cw":3,"ch":2,"kind":"action"},"ack":{"n":"Ack","s":"","cls":"blue","col":39,"row":14,"cw":3,"ch":2,"kind":"accept"},"wait":{"n":"30 s","s":"","cls":"","col":29,"row":20,"cw":1,"ch":1,"kind":"time"},"join":{"n":"join","s":"","cls":"","col":39,"row":19,"cw":3,"ch":1,"kind":"fork"},"aEnd":{"n":"end","s":"","cls":"","col":43,"row":19,"cw":1,"ch":1,"kind":"final"},"aStop":{"n":"stop","s":"","cls":"","col":43,"row":15,"cw":1,"ch":1,"kind":"flowfinal"},"pkg":{"n":"c2.fusion","s":"tracks · fusion","cls":"","col":1,"row":27,"cw":6,"ch":3,"kind":"package"},"engine":{"n":"FusionEngine","s":"","cls":"blue","col":9,"row":27,"cw":4,"ch":2,"kind":"component"},"port":{"n":"grpc","s":"","cls":"","col":13,"row":27,"cw":1,"ch":1,"kind":"port"},"itrack":{"n":"ITrack","s":"","cls":"","col":16,"row":27,"cw":1,"ch":1,"kind":"provided"},"isensor":{"n":"ISensor","s":"","cls":"","col":9,"row":31,"cw":1,"ch":1,"kind":"required"},"jar":{"n":"fusion.jar","s":"","cls":"","col":12,"row":31,"cw":4,"ch":2,"kind":"artifact"},"pod":{"n":"k8s pod","s":"fusion-engine","cls":"","col":18,"row":27,"cw":5,"ch":3,"kind":"node","stereo":"device"},"note1":{"n":"Tracks leave via gRPC;\nsee track-service.","s":"","cls":"yellow","col":1,"row":32,"cw":6,"ch":2,"kind":"note"},"ui":{"n":"UI","s":"","cls":"","col":27,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},"c2":{"n":"C2","s":"","cls":"blue","col":33,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},"sensor":{"n":"Sensor","s":"","cls":"","col":40,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[3,5]]}};
+let BOX={"shape":{"n":"Shape","s":"","cls":"","col":2,"row":2,"cw":4,"ch":3,"kind":"class","attrs":["# id: UUID","# origin: Point"],"ops":["+ area(): double","+ move(dx, dy)"],"abstract":true},"circle":{"n":"Circle","s":"","cls":"","col":1,"row":9,"cw":4,"ch":3,"kind":"class","attrs":["- r: double"],"ops":["+ area(): double"]},"rect":{"n":"Rect","s":"","cls":"","col":7,"row":9,"cw":4,"ch":3,"kind":"class","attrs":["- w, h: double"],"ops":["+ area(): double"]},"drawable":{"n":"Drawable","s":"","cls":"blue","col":9,"row":2,"cw":4,"ch":2,"kind":"interface","ops":["+ draw(c: Canvas)"]},"canvas":{"n":"Canvas","s":"","cls":"","col":15,"row":2,"cw":4,"ch":3,"kind":"class","attrs":["- size: Point"],"ops":["+ paint()"]},"color":{"n":"Color","s":"","cls":"violet","col":15,"row":8,"cw":3,"ch":3,"kind":"enum","attrs":["RED","GREEN","BLUE"]},"point":{"n":"Point","s":"","cls":"","col":21,"row":2,"cw":3,"ch":2,"kind":"datatype","attrs":["x, y: double"]},"c1":{"n":"c1 : Circle","s":"","cls":"yellow","col":20,"row":9,"cw":4,"ch":2,"kind":"object","attrs":["r = 2.0"]},"operator":{"n":"Operator","s":"","cls":"","col":27,"row":3,"cw":2,"ch":2,"kind":"actor"},"admin":{"n":"Admin","s":"","cls":"","col":27,"row":7,"cw":2,"ch":2,"kind":"actor"},"uctrack":{"n":"Track drone","s":"","cls":"blue","col":32,"row":3,"cw":4,"ch":2,"kind":"usecase"},"ucclass":{"n":"Classify","s":"","cls":"blue","col":39,"row":3,"cw":4,"ch":2,"kind":"usecase"},"ucmit":{"n":"Mitigate","s":"","cls":"red","col":32,"row":7,"cw":4,"ch":2,"kind":"usecase"},"ucconf":{"n":"Configure","s":"","cls":"blue","col":39,"row":7,"cw":4,"ch":2,"kind":"usecase"},"st0":{"n":"start","s":"","cls":"","col":1,"row":18,"cw":1,"ch":1,"kind":"initial"},"idle":{"n":"Idle","s":"","cls":"","col":3,"row":17,"cw":4,"ch":3,"kind":"state","attrs":["entry / reset()"]},"tracking":{"n":"Tracking","s":"","cls":"blue","col":10,"row":17,"cw":4,"ch":3,"kind":"state","attrs":["do / follow()","exit / log()"]},"lost":{"n":"lost?","s":"","cls":"","col":17,"row":18,"cw":1,"ch":1,"kind":"choice"},"stEnd":{"n":"end","s":"","cls":"","col":22,"row":18,"cw":1,"ch":1,"kind":"final"},"hist":{"n":"H*","s":"","cls":"","col":11,"row":21,"cw":1,"ch":1,"kind":"history"},"halt":{"n":"halt","s":"","cls":"","col":22,"row":21,"cw":1,"ch":1,"kind":"terminate"},"jn":{"n":"junction","s":"","cls":"","col":17,"row":21,"cw":1,"ch":1,"kind":"junction"},"a0":{"n":"start","s":"","cls":"","col":27,"row":15,"cw":1,"ch":1,"kind":"initial"},"detect":{"n":"Detect","s":"","cls":"","col":29,"row":14,"cw":3,"ch":2,"kind":"action"},"fork":{"n":"fork","s":"","cls":"","col":33,"row":14,"cw":1,"ch":2,"kind":"fork"},"notify":{"n":"Notify","s":"","cls":"blue","col":35,"row":14,"cw":3,"ch":2,"kind":"send"},"jam":{"n":"Jam","s":"","cls":"red","col":35,"row":19,"cw":3,"ch":2,"kind":"action"},"ack":{"n":"Ack","s":"","cls":"blue","col":39,"row":14,"cw":3,"ch":2,"kind":"accept"},"wait":{"n":"30 s","s":"","cls":"","col":29,"row":20,"cw":1,"ch":1,"kind":"time"},"join":{"n":"join","s":"","cls":"","col":39,"row":19,"cw":3,"ch":1,"kind":"fork"},"aEnd":{"n":"end","s":"","cls":"","col":43,"row":19,"cw":1,"ch":1,"kind":"final"},"aStop":{"n":"stop","s":"","cls":"","col":43,"row":15,"cw":1,"ch":1,"kind":"flowfinal"},"pkg":{"n":"c2.fusion","s":"tracks · fusion","cls":"","col":1,"row":27,"cw":6,"ch":3,"kind":"package"},"engine":{"n":"FusionEngine","s":"","cls":"blue","col":9,"row":27,"cw":4,"ch":2,"kind":"component"},"port":{"n":"grpc","s":"","cls":"","col":13,"row":27,"cw":1,"ch":1,"kind":"port"},"itrack":{"n":"ITrack","s":"","cls":"","col":16,"row":27,"cw":1,"ch":1,"kind":"provided"},"isensor":{"n":"ISensor","s":"","cls":"","col":9,"row":31,"cw":1,"ch":1,"kind":"required"},"jar":{"n":"fusion.jar","s":"","cls":"","col":12,"row":31,"cw":4,"ch":2,"kind":"artifact"},"pod":{"n":"k8s pod","s":"fusion-engine","cls":"","col":18,"row":27,"cw":5,"ch":3,"kind":"node","stereo":"device"},"note1":{"n":"Tracks leave via gRPC;\nsee track-service.","s":"","cls":"yellow","col":1,"row":32,"cw":6,"ch":2,"kind":"note"},"ui":{"n":"UI","s":"","cls":"","col":27,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},"c2":{"n":"C2","s":"","cls":"blue","col":33,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},"sensor":{"n":"Sensor","s":"","cls":"","col":40,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[3,5]]},"crc":{"n":"Canvas","s":"CRC card","cls":"","col":19,"row":5,"cw":5,"ch":3,"kind":"crc","resp":["paints the shapes","keeps the size"],"collab":["Shape, Drawable",""]}};
 let W=[{"from":"circle","to":"shape","kind":"generalization"},{"from":"rect","to":"shape","kind":"generalization"},{"from":"shape","to":"drawable","kind":"realization"},{"from":"drawable","to":"canvas","kind":"usage"},{"from":"canvas","to":"shape","kind":"aggregation","label":"shapes","fromLabel":"1","toLabel":"0..*"},{"from":"shape","to":"color","kind":"directed","toLabel":"fill"},{"from":"canvas","to":"point","kind":"composition","toLabel":"size"},{"from":"c1","to":"circle","kind":"dependency","label":"«instanceOf»","style":"f3"},{"from":"operator","to":"uctrack","kind":"association"},{"from":"admin","to":"ucmit","kind":"association"},{"from":"uctrack","to":"ucclass","kind":"include"},{"from":"ucmit","to":"uctrack","kind":"extend"},{"from":"ucconf","to":"ucmit","kind":"generalization","style":"blue"},{"from":"st0","to":"idle","kind":"transition"},{"from":"idle","to":"tracking","kind":"transition","label":"detect [conf > 0.8]"},{"from":"tracking","to":"lost","kind":"transition","label":"timeout"},{"from":"lost","to":"stEnd","kind":"transition","label":"[gone]"},{"from":"lost","to":"jn","kind":"transition","label":"[seen]"},{"from":"jn","to":"hist","kind":"transition"},{"from":"jn","to":"halt","kind":"transition","label":"fault"},{"from":"a0","to":"detect","kind":"transition"},{"from":"detect","to":"fork","kind":"transition"},{"from":"fork","to":"notify","kind":"transition"},{"from":"fork","to":"jam","kind":"transition"},{"from":"notify","to":"ack","kind":"transition"},{"from":"ack","to":"aStop","kind":"transition"},{"from":"jam","to":"join","kind":"transition"},{"from":"wait","to":"jam","kind":"transition","label":"after 30 s"},{"from":"join","to":"aEnd","kind":"transition"},{"from":"pkg","to":"engine","kind":"containment"},{"from":"port","to":"itrack","kind":"association"},{"from":"engine","to":"isensor","kind":"association"},{"from":"jar","to":"engine","kind":"dependency","label":"«manifest»"},{"from":"jar","to":"pod","kind":"dependency","label":"«deploy»"},{"from":"note1","to":"pkg","kind":"anchor"},{"from":"ui","to":"c2","kind":"sync","label":"track(id)","row":28},{"from":"c2","to":"sensor","kind":"async","label":"subscribe","row":29},{"from":"sensor","to":"c2","kind":"reply","label":"tracks","row":31},{"from":"c2","to":"c2","kind":"sync","label":"fuse()","row":32},{"from":"c2","to":"ui","kind":"reply","label":"track","row":34}];
 let ZONES=[{"col":0,"row":0,"cw":25,"ch":14,"label":"class diagram","kind":"frame"},{"col":26,"row":0,"cw":19,"ch":11,"label":"use cases","kind":"frame"},{"col":31,"row":1,"cw":13,"ch":9,"label":"Drone C2","kind":"boundary"},{"col":0,"row":15,"cw":25,"ch":9,"label":"stm Sensor","kind":"frame"},{"col":26,"row":12,"cw":19,"ch":12,"label":"act Mitigation","kind":"frame"},{"col":26,"row":13,"cw":19,"ch":5,"label":"C2","kind":"lane"},{"col":26,"row":18,"cw":19,"ch":6,"label":"Effector","kind":"lane"},{"col":0,"row":25,"cw":25,"ch":11,"label":"cmp / deployment","kind":"frame"},{"col":26,"row":25,"cw":19,"ch":11,"label":"sd Track","kind":"frame"},{"col":31,"row":28,"cw":13,"ch":5,"label":"loop [every 1 s]","kind":"frame","dividers":[[3,"[degraded]"]]}];
 let DESC={};
@@ -761,10 +863,12 @@ const allSubFids=(D,prefix,out)=>DaigramCore.allSubFids(D,prefix,out);
 
 // The expanded-view layout lives in the core (DOM-free, testable headless): DaigramCore.layoutLevel.
 const layoutLevel=(D,prefix,depth)=>DaigramCore.layoutLevel(D,prefix,depth,EXPANDED,ROOT.GRID);
+let ROOT_ORIGIN=[0,0];   // display cell of the root level's (0,0) (collapsed: the display IS the root)
 function buildDisplay(){
   const L=layoutLevel(ROOT,"",0), M=2, BOXd={}, Wd=[], Zd=[], Dd={};
+  ROOT_ORIGIN=[M-L.minC,M-L.minR];
   for(const b of L.boxes){ BOXd[b.fid]={n:b.n,s:b.s,cls:b.cls,col:b.col+M,row:b.row+M,cw:b.cw,ch:b.ch,
-    _depth:b.depth,_container:b.container,_hasSub:b.hasSub,_fid:b.fid,
+    _depth:b.depth,_container:b.container,_hasSub:b.hasSub,_fid:b.fid,_lo:b._lo,
     _base:b._basebox,_diag:b._diag,_ox:(b.col+M)-b._basebox.col,_oy:(b.row+M)-b._basebox.row};   // exact display→base: base = display − _o
     for(const k of DaigramCore.BOX_PROPS)if(b[k]!==undefined)BOXd[b.fid][k]=b[k];
     if(b.desc)Dd[b.fid]=b.desc; }
@@ -775,7 +879,11 @@ function buildDisplay(){
           BOX:BOXd, W:Wd, ZONES:Zd, DESC:Dd, FLOWS:ROOT.FLOWS};
 }
 /* render(): collapsed -> ROOT live (editable); expanded -> flattened display (view overlay). */
+let WIRED=new Set();   // fids with an arrow on them or inside them (the ones that can be simplified)
+function computeWired(){ WIRED=new Set(); DaigramCore.walkWires(ROOT,(D,i,from,to)=>{ for(const f of [from,to]){ const p=f.split("/"); for(let k=1;k<=p.length;k++)WIRED.add(p.slice(0,k).join("/")); } }); }
 function render(){
+  computeWired();
+  if(EXPANDED.size===0)ROOT_ORIGIN=[0,0];
   const disp = EXPANDED.size===0
     ? {GRID:ROOT.GRID,BOX:ROOT.BOX,W:ROOT.W,ZONES:ROOT.ZONES,DESC:ROOT.DESC,FLOWS:ROOT.FLOWS}
     : buildDisplay();
@@ -873,24 +981,35 @@ function shapeEdge(b,side,p){ const k=kindOf(b); if(k==="box")return p;
   return p; }
 // Rebuild a box's inner structure when its kind (or having code) changes; keeps the ⤢ button.
 function ensureInner(el,b){ const k=kindOf(b), key=k+"|"+(b.code?1:0); if(el._key===key)return; el._key=key;
-  const exp=el.querySelector(".boxexp"); el.innerHTML="";
+  const keep=[...el.querySelectorAll(":scope>.boxexp,:scope>.boxsimp")]; el.innerHTML="";
   let html=k==="box"?`<div class="n"></div><div class="s"></div>`
     :CLASSLIKE.has(k)?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="cp at"></div><div class="cp op"></div>`
+    :k==="crc"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="crc"></div>`
     :k==="state"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="cp at"></div>`
     :`<div class="st"></div><div class="n"></div><div class="s"></div>`;
   if(b.code)html+=`<pre class="codepre"></pre>`;
   if(k!=="box")html+=`<svg class="deco"></svg>`;
-  el.insertAdjacentHTML("beforeend",html); if(exp)el.appendChild(exp); }
+  el.insertAdjacentHTML("beforeend",html); keep.forEach(x=>el.appendChild(x)); }
+// A CRC card: row i pairs responsibility resp[i] with the collaborators it needs, collab[i] ("A, B"; "" = none), so each
+// left line sits next to its own collaborators. Extra collab rows (more collab than resp) get an empty left cell.
+function fillCrc(c,resp,collab){ c.textContent="";
+  const add=(cls,txt)=>{ const d=document.createElement("div"); d.className=cls; if(txt!==undefined){ d.textContent=txt; d.title=txt; } c.appendChild(d); return d; };
+  add("ch","Responsibilities"); add("ch","Collaborators");
+  const n=Math.max(resp.length,collab.length);
+  if(!n){ add("r","—"); add("c"); return; }
+  for(let i=0;i<n;i++){ add("r",resp[i]||""); const cell=add("c");
+    for(const name of String(collab[i]||"").split(/,\s*/).filter(Boolean)){ const d=document.createElement("div"); d.textContent=name; cell.appendChild(d); } } }
 let kindColors=new Map();   // "cls|container" -> [fill, stroke] read from the box CSS (works for a page's own classes too)
 function fillBox(el,b,R){ const k=kindOf(b);
   ensureInner(el,b);
   for(const c of [...el.classList])if(c.indexOf("k-")===0&&c!=="k-"+k)el.classList.remove(c);
-  el.classList.add("k-"+k); el.classList.toggle("uml",CLASSLIKE.has(k)); el.classList.toggle("pseudo",PSEUDO.has(k)); el.classList.toggle("abstract",!!b.abstract);
+  el.classList.add("k-"+k); el.classList.toggle("uml",CLASSLIKE.has(k)||k==="crc"); el.classList.toggle("pseudo",PSEUDO.has(k)); el.classList.toggle("abstract",!!b.abstract);
   el.querySelector(".n").textContent=b.n; el.querySelector(".s").textContent=b.s||"";
   const st=el.querySelector(".st"); if(st){ const t=stereoText(b); st.textContent=t; st.style.display=t?"":"none"; }
   const comp=(sel,list,always)=>{ const c=el.querySelector(sel); if(!c)return; const has=list&&list.length;
     c.textContent=has?list.join("\n"):""; c.className="cp "+sel.slice(4)+(has?"":(always?" empty":" none")); };
   comp(".cp.at",b.attrs,k==="class"); comp(".cp.op",b.ops,k==="class");
+  if(k==="crc")fillCrc(el.querySelector(".crc"),b.resp||[],b.collab||[]);
   const pre=el.querySelector(".codepre"); if(pre)pre.textContent=b.code||"";
   if(k==="lifeline")el.style.setProperty("--hh",Math.min(R.h,GRID.cell-GRID.gap)+"px");
   const svg=el.querySelector("svg.deco"); if(!svg)return;
@@ -904,24 +1023,30 @@ function fillBox(el,b,R){ const k=kindOf(b);
 /* ============================ GRID ROUTER (tested) ============================ */
 function makeEngine(){
   const {cols,rows}=GRID, key=(c,r)=>r*cols+c, inb=(c,r)=>c>=0&&c<cols&&r>=0&&r<rows;
-  const boxCells=new Set();
-  // Container backdrops (expanded boxes) are transparent groupings that ENCLOSE their children —
-  // don't treat them as obstacles, or wires between those children have no path and fall back to
-  // the box-crossing last resort (rendered red-dashed). Only leaf boxes block routing.
-  for(const id in BOX){const b=BOX[id]; if(b._container)continue;
-    for(let c=b.col;c<b.col+b.cw;c++)for(let r=b.row;r<b.row+b.ch;r++)boxCells.add(key(c,r));}
+  const boxCells=new Set(), contAt=new Map();   // leaf-box cells; cell -> fids of the expanded boxes (containers) covering it
+  for(const id in BOX){const b=BOX[id];
+    for(let c=b.col;c<b.col+b.cw;c++)for(let r=b.row;r<b.row+b.ch;r++){ const k=key(c,r);
+      if(!b._container)boxCells.add(k); else { let l=contAt.get(k); if(!l)contAt.set(k,l=[]); l.push(id); } } }
   const isBox=(c,r)=>boxCells.has(key(c,r));
+  // Per-wire obstacles. Leaf boxes always block. An expanded box (container) blocks a wire unless one of the
+  // wire's ends IS that container or lies inside it (slash-path prefix: "http", "http/tbm" for container
+  // "http") — so wires between its own children, and cross-subtree wires entering it, still route inside,
+  // while every other wire goes AROUND it. A cell inside nested containers is blocked if ANY of them is
+  // foreign to the wire. open=true: the old rule (containers see-through for every wire) — the fallback.
+  function wallFor(fromId,toId,open){ if(open)return isBox;
+    const own=new Set(); for(const f of [fromId,toId]){ const p=String(f).split("/"); for(let i=1;i<=p.length;i++)own.add(p.slice(0,i).join("/")); }
+    return (c,r)=>{ const k=key(c,r); if(boxCells.has(k))return true; const cs=contAt.get(k); return !!cs&&cs.some(f=>!own.has(f)); }; }
   const hOcc=new Set(), vOcc=new Set();
   const freeH=(c,r)=>!hOcc.has(key(c,r)), freeV=(c,r)=>!vOcc.has(key(c,r));
   function autoSides(a,b){const dx=(b.col+b.cw/2)-(a.col+a.cw/2), dy=(b.row+b.ch/2)-(a.row+a.ch/2);
     if(Math.abs(dx)>=Math.abs(dy))return dx>=0?["r","l"]:["l","r"]; return dy>=0?["b","t"]:["t","b"];}
   const ALL_SIDES=["r","l","b","t"];
-  function sideCells(b,side){const out=[];
+  function sideCells(b,side,wall){const out=[];
     if(side==="r")for(let r=b.row;r<b.row+b.ch;r++)out.push([b.col+b.cw,r]);
     if(side==="l")for(let r=b.row;r<b.row+b.ch;r++)out.push([b.col-1,r]);
     if(side==="b")for(let c=b.col;c<b.col+b.cw;c++)out.push([c,b.row+b.ch]);
     if(side==="t")for(let c=b.col;c<b.col+b.cw;c++)out.push([c,b.row-1]);
-    return out.filter(([c,r])=>inb(c,r)&&!isBox(c,r));}
+    return out.filter(([c,r])=>inb(c,r)&&!wall(c,r));}
   // Center-bias: 0 at the middle of a side, rising toward CENTER_WEIGHT at either end — so the router
   // prefers to leave/enter dead-center of a side (away from the box's rounded corners) but still uses
   // a corner cell with no hard cliff when nothing else is reachable (e.g. a 1-cell-tall side).
@@ -939,9 +1064,9 @@ function makeEngine(){
   // One A* search for a single fixed (fromSide,toSide) pair. Center-bias is seeded into each candidate
   // start cell's initial cost and added to the goal cell's final cost, so it competes on equal footing
   // with path length + the existing per-turn penalty instead of being a separate, disconnected pass.
-  function searchSide(A,B,fromSide,toSide,relax){
+  function searchSide(A,B,fromSide,toSide,relax,wall){
     const okH=(c,r)=>relax||freeH(c,r), okV=(c,r)=>relax||freeV(c,r);
-    const starts=sideCells(A,fromSide), goals=sideCells(B,toSide);
+    const starts=sideCells(A,fromSide,wall), goals=sideCells(B,toSide,wall);
     if(!starts.length||!goals.length)return null;
     const goalTax=new Map(goals.map(([c,r],i)=>[key(c,r),centerTax(goals.length,i)]));
     const gh=(c,r)=>Math.min.apply(null,goals.map(([gc,gr])=>Math.abs(gc-c)+Math.abs(gr-r)));
@@ -958,7 +1083,7 @@ function makeEngine(){
       if(goalSet.has(key(cur.c,cur.r))){goal=cur;break;}
       const cg=g.get(cur.s);
       for(const[dc,dr,nd]of[[1,0,0],[-1,0,0],[0,1,1],[0,-1,1]]){
-        const nc=cur.c+dc,nr=cur.r+dr; if(!inb(nc,nr)||isBox(nc,nr))continue;
+        const nc=cur.c+dc,nr=cur.r+dr; if(!inb(nc,nr)||wall(nc,nr))continue;
         if(nd===0&&(!okH(cur.c,cur.r)||!okH(nc,nr)))continue;
         if(nd===1&&(!okV(cur.c,cur.r)||!okV(nc,nr)))continue;
         const ng=cg+1+(nd!==cur.d?TURN:0), ns=skey(nc,nr,nd);
@@ -973,12 +1098,13 @@ function makeEngine(){
   // Try every (fromSide,toSide) combination (unless the caller pins one) and keep the cheapest —
   // path length + turn penalty + both ends' center-bias — so side selection and pathing are optimized
   // jointly instead of picking a side up front from box centers alone (the old autoSides-then-path split).
-  function route(fromId,toId,fromSide,toSide,relax){
+  function route(fromId,toId,fromSide,toSide,relax,open){
     const A=BOX[fromId],B=BOX[toId]; if(!A||!B)return null;
+    const wall=wallFor(fromId,toId,open);
     function searchCombos(fromSides,toSides){
       let found=null;
       for(const fs of fromSides)for(const ts of toSides){
-        const r=searchSide(A,B,fs,ts,relax);
+        const r=searchSide(A,B,fs,ts,relax,wall);
         if(r&&(!found||r.cost<found.cost))found=r;
       }
       return found;
@@ -989,7 +1115,7 @@ function makeEngine(){
     commit(picked.cells,orient(picked.fromSide));
     return picked;
   }
-  return {route,commit,isBox,autoSides,inb};
+  return {route,commit,isBox,wallFor,autoSides,inb};
 }
 
 /* ---- routing + drawing all wires ---- */
@@ -1015,16 +1141,17 @@ function markers(){ let o="<defs>";
 function wirePoints(w){
   const A=BOX[w.from], B=BOX[w.to]; if(!A||!B)return null;
   let cells, fs, ts, warn=false;
-  const rc=w.row!==undefined&&rowFits(A,B,w.row);
+  const rc=w.row!==undefined&&rowFits(A,B,w.row,ENG.wallFor(w.from,w.to));
   if(rc){   // a horizontal arrow on a given row (sequence message / self-message)
     ENG.commit(rc.cells,"H");
     const pts=rc.cells.map(([c,r])=>[cx(c),cy(r)]);
     pts.unshift(endPt(A,rc.fs,[0,w.row])); pts.push(endPt(B,rc.ts,[0,rc.endRow]));
     return {pts,fs:rc.fs,ts:rc.ts,warn};
   }
-  if(w.path&&w.path.length&&pathFits(w.path,A,B)){ cells=w.path.map(a=>[a[0],a[1]]); fs=inferSide(A,cells[0]); ts=inferSide(B,cells[cells.length-1]); ENG.commit(cells,(fs==="l"||fs==="r")?"H":"V"); }
+  if(w.path&&w.path.length&&pathFits(w.path,A,B,ENG.wallFor(w.from,w.to))){ cells=w.path.map(a=>[a[0],a[1]]); fs=inferSide(A,cells[0]); ts=inferSide(B,cells[cells.length-1]); ENG.commit(cells,(fs==="l"||fs==="r")?"H":"V"); }
   else { let r=ENG.route(w.from,w.to,w.fromSide,w.toSide);
     if(!r){ r=ENG.route(w.from,w.to,w.fromSide,w.toSide,true); } // relaxed: still routes AROUND boxes (may share a lane) — valid, NOT a warning
+    if(!r){ r=ENG.route(w.from,w.to,w.fromSide,w.toSide,false,true)||ENG.route(w.from,w.to,w.fromSide,w.toSide,true,true); }   // no way around a foreign expanded box: cross it (the old see-through rule) rather than draw red
     if(!r){ // last resort — only if no box-avoiding orthogonal path exists at all (target enclosed)
       const[afs,ats]=ENG.autoSides(A,B); fs=w.fromSide||afs; ts=w.toSide||ats; warn=true;
       const bp=endPt(A,fs,[A.col+ (fs==="r"?A.cw:0), A.row]); const bq=endPt(B,ts,[B.col,B.row]);
@@ -1038,19 +1165,22 @@ function wirePoints(w){
   return {pts, fs, ts, warn};
 }
 const endPt=(b,side,cell)=>shapeEdge(b,side,borderPt(b,side,cell));
-// A row arrow is drawn on its row only while both boxes still span it and the cells between are free.
-function rowFits(A,B,row){ const rc=DaigramCore.rowCells(A,B,row); if(!rc)return null;
+// A row arrow is drawn on its row only while both boxes still span it and the cells between are free. A lifeline is
+// see-through below its head (only its dashed line is drawn there), so sequence messages cross other lifelines.
+const inLifelineBody=(c,r)=>{ for(const id in BOX){ const b=BOX[id]; if(b.kind==="lifeline"&&!b._container&&c>=b.col&&c<b.col+b.cw&&r>b.row&&r<b.row+b.ch)return true; } return false; };
+function rowFits(A,B,row,wall){ const rc=DaigramCore.rowCells(A,B,row); if(!rc)return null;
   if(row<A.row||row>=A.row+A.ch||rc.endRow<B.row||rc.endRow>=B.row+B.ch)return null;
-  return rc.cells.some(([c,r])=>ENG.isBox(c,r))?null:rc; }
-// An explicit path is used only while it still connects A to B without entering a leaf box
+  return rc.cells.some(([c,r])=>wall(c,r)&&!inLifelineBody(c,r))?null:rc; }
+// An explicit path is used only while it still connects A to B without entering a box that blocks this wire
 // (an expand reflow can move one end away); otherwise the wire is auto-routed instead.
-function pathFits(path,A,B){ const T=DaigramCore.touches, s=path[0], e=path[path.length-1];
-  return T(A,s[0],s[1])&&T(B,e[0],e[1])&&!path.some(([c,r])=>ENG.isBox(c,r)); }
+function pathFits(path,A,B,wall){ const T=DaigramCore.touches, s=path[0], e=path[path.length-1];
+  return T(A,s[0],s[1])&&T(B,e[0],e[1])&&!path.some(([c,r])=>wall(c,r)); }
 function routeAndDraw(){
   ENG=makeEngine();
   wiresEl.innerHTML=markers();
   wireNodes=[];
   W.forEach((w,i)=>{
+    if(w.tag&&HIDDEN_TAGS.has(w.tag))return;   // switched off in the tag bar: not drawn, and its lanes are free for the others
     const info=wirePoints(w); if(!info)return;
     const st=WIRE_COLORS[w.style]?w.style:"", look=DaigramCore.wireLook(w), P=info.pts, d="M"+P.map(a=>a[0].toFixed(1)+","+a[1].toFixed(1)).join(" L");
     const path=document.createElementNS(SVGNS,"path");
@@ -1077,6 +1207,7 @@ function routeAndDraw(){
   });
 }
 let ENG=makeEngine();
+const HIDDEN_TAGS=new Set();   // arrow tags switched off (view state: not part of the model)
 
 /* ---- boxes ---- */
 let boxEls={};
@@ -1102,6 +1233,10 @@ function buildBoxes(){
     exp.addEventListener("click",e=>{e.stopPropagation();boxExpandBtn(id);});
     bindStart(exp,e=>{e.stopPropagation();});   // don't start a move/resize from the expand button
     el.appendChild(exp);
+    const simp=document.createElement("button"); simp.className="boxsimp"; simp.type="button"; simp.textContent="◎"; simp.title="Simplify: show only this box and everything it connects to, in a new window";
+    simp.addEventListener("click",e=>{e.stopPropagation();dispatch({op:"simplify",id},{src:"ui"});});
+    bindStart(simp,e=>{e.stopPropagation();});
+    el.appendChild(simp);
     stage.appendChild(el); boxEls[id]=el;
     attachBoxHandlers(el,id);
   }
@@ -1112,6 +1247,7 @@ function layoutBoxes(){
     el.style.left=R.x+"px";el.style.top=R.y+"px";el.style.width=R.w+"px";el.style.height=R.h+"px";
     const has=(b._hasSub!==undefined?b._hasSub:!!b.sub), isC=!!b._container, exp=el.querySelector(".boxexp");
     el.classList.toggle("container",isC);
+    const simp=el.querySelector(".boxsimp"); if(simp)simp.style.display=WIRED.has(id)?"flex":"none";   // only boxes with arrows can be simplified
     fillBox(el,b,R);
     el.title=b.n+(b.s?" — "+b.s:"");
     el.classList.toggle("hassub",has&&!isC);
@@ -1129,8 +1265,10 @@ const dEl={tag:document.getElementById("d-tag"),title:document.getElementById("d
 function catClass(id){const c=(BOX[id].cls||"");return c.indexOf("blue")>=0?"blue":(c.indexOf("red")>=0?"red":"");}
 function select(id){
   const b=BOX[id],info=DESC[id]||{};
-  const adj=new Set();
-  wireNodes.forEach(w=>{if(w.from===id)adj.add(w.to);else if(w.to===id)adj.add(w.from);});
+  // A box "owns" the arrows of everything inside it (an expanded box's children, by fid prefix): arrows
+  // crossing its border are its connections (hot), arrows wholly inside it stay as they are (never dimmed).
+  const mine=f=>f===id||f.indexOf(id+"/")===0, adj=new Set();
+  wireNodes.forEach(w=>{const a=mine(w.from),b2=mine(w.to); if(a&&!b2)adj.add(w.to); else if(b2&&!a)adj.add(w.from);});
   // Highlight/dim is a VIEW-mode focus cue; in edit mode keep every box fully visible
   // (dimming others to opacity .28 made them look like they vanish while arranging).
   for(const bid in boxEls){const el=boxEls[bid];
@@ -1138,7 +1276,7 @@ function select(id){
     el.classList.toggle("active",!editMode&&bid===id);el.classList.toggle("adj",!editMode&&bid!==id&&adj.has(bid));el.classList.toggle("dim",!editMode&&!kin&&!adj.has(bid));}
   // Always highlight the selected box's own arrows (hot) — in edit mode too; only DIM the rest in
   // view mode (in edit mode keep every wire visible while arranging).
-  wireNodes.forEach(w=>{const isN=(w.from===id||w.to===id), dw=!editMode&&!isN;
+  wireNodes.forEach(w=>{const a=mine(w.from),b2=mine(w.to), isN=a!==b2, dw=!editMode&&!a&&!b2;
     w.path.classList.toggle("hot",isN);w.path.classList.toggle("dimw",dw);
     w.texts.forEach(t=>{ if(!t.classList.contains("bg"))t.classList.toggle("hot",isN); t.classList.toggle("dimw",dw); });});
   dEl.tag.className="dtag "+catClass(id); dEl.tag.textContent=info.cat||"Block";
@@ -1225,6 +1363,7 @@ function beginDrag(e,onMove,onEnd){
   }
 }
 function startResize(e,id,dir){const b=BOX[id];const orig={col:b.col,row:b.row,cw:b.cw,ch:b.ch};
+  if(b._container)return resizeOpen(e,id,dir,b,orig);
   // Live feedback edits the displayed box only; the drop dispatches ONE resizeBox in base (level-local)
   // coords. Expanded: b is a display-overlay box (base = display − _o), collide vs same-level siblings.
   // Collapsed: b is the ROOT box itself, so it is put back before the command applies the change.
@@ -1243,6 +1382,33 @@ function startResize(e,id,dir){const b=BOX[id];const orig={col:b.col,row:b.row,c
           layoutBoxes(); showLevers(id); routeAndDraw(); });
 }
 
+// Resizing an EXPANDED box sets its expanded size (the drawing area inside), not its collapsed cw/ch,
+// and re-flows the view on drop so the neighbours make room. The preview may overlap until then.
+function resizeOpen(e,id,dir,b,orig){ const ox=b._ox||0, oy=b._oy||0;
+  beginDrag(e,ev=>{const[c,r]=evCell(ev);let n={...orig};
+    if(dir.indexOf("e")>=0)n.cw=Math.max(2*NEST_M+1,c-n.col+1);
+    if(dir.indexOf("s")>=0)n.ch=Math.max(NEST_HEAD+2*NEST_M+1,r-n.row+1);
+    if(dir.indexOf("w")>=0){const right=orig.col+orig.cw;n.col=Math.min(c,right-2*NEST_M-1);n.cw=right-n.col;}
+    if(dir.indexOf("n")>=0){const bot=orig.row+orig.ch;n.row=Math.min(r,bot-NEST_HEAD-2*NEST_M-1);n.ch=bot-n.row;}
+    Object.assign(b,n);layoutBoxes();showLevers(id);},
+    ()=>{ const n={col:b.col,row:b.row,cw:b.cw,ch:b.ch}; Object.assign(b,orig);
+      if(n.col===orig.col&&n.row===orig.row&&n.cw===orig.cw&&n.ch===orig.ch){layoutBoxes();showLevers(id);return;}
+      const cmd={op:"setOpenSize",id,cw:Math.max(1,n.cw-2*NEST_M),ch:Math.max(1,n.ch-NEST_HEAD-2*NEST_M)};
+      if(n.col!==orig.col)cmd.col=Math.max(0,n.col-ox); if(n.row!==orig.row)cmd.row=Math.max(0,n.row-oy);
+      const res=dispatch(cmd,{src:"ui"});        // re-projects: containers re-fit, neighbours pushed
+      if(!res.ok)renderKeepView(); reselect(id); });
+}
+// Where would a new box drawn over rect r go? Collapsed: on free root cells (else null). Expanded: into
+// the innermost expanded box under its centre (or the root); drawn over that box's title or margin it
+// is snapped into the drawing area. Returns the (snapped) rect, or null if it would overlap a box of that level.
+function placeAt(r){ if(EXPANDED.size===0)return cellsFree(r.col,r.row,r.cw,r.ch,null)?r:null;
+  const host=dropContainerAt(r.col+r.cw/2,r.row+r.ch/2,""); r={...r};
+  if(host){ const C=BOX[host], lo=C._lo||[NEST_M,NEST_HEAD+NEST_M]; r.col=Math.max(r.col,C.col+lo[0]); r.row=Math.max(r.row,C.row+lo[1]); }
+  if(r.col<0||r.row<0)return null;
+  const L=host?(rootBoxByFid(host)||{}).sub:ROOT;
+  for(const k in BOX){ const o=BOX[k]; if(o._diag!==L)continue; if(r.col<o.col+o.cw&&r.col+r.cw>o.col&&r.row<o.row+o.ch&&r.row+r.ch>o.row)return null; }
+  return r; }
+
 /* -- box create (drag over cells) -- */
 function clearGhosts(){document.querySelectorAll(".ghost").forEach(g=>g.remove());}
 function stageDown(e){
@@ -1252,14 +1418,15 @@ function stageDown(e){
     clearGhosts();                                   // never leave a stray dashed box
     const g=document.createElement("div");g.className="ghost";stage.appendChild(g);
     let rr=null;
-    const paint=(col,row,cw,ch)=>{const R=boxRect({col,row,cw,ch});g.style.left=R.x+"px";g.style.top=R.y+"px";g.style.width=R.w+"px";g.style.height=R.h+"px";
-      g.classList.toggle("bad",!cellsFree(col,row,cw,ch,null));rr={col,row,cw,ch};};
+    const paint=(col,row,cw,ch)=>{const p=placeAt({col,row,cw,ch}), q=p||{col,row,cw,ch}, R=boxRect(q);   // the ghost shows where the box will really go
+      g.style.left=R.x+"px";g.style.top=R.y+"px";g.style.width=R.w+"px";g.style.height=R.h+"px";
+      g.classList.toggle("bad",!p);rr=p;};
     const DW=3,DH=2, tc=Math.max(0,Math.min(c0,GRID.cols-DW)), tr=Math.max(0,Math.min(r0,GRID.rows-DH));
     paint(tc,tr,DW,DH);   // a plain tap drops a DW×DH box you can then resize
     let dragged=false;
     beginDrag(e,ev=>{const[c,r]=evCell(ev);if(c!==c0||r!==r0)dragged=true;
       if(dragged)paint(Math.min(c0,c),Math.min(r0,r),Math.abs(c-c0)+1,Math.abs(r-r0)+1);},
-      ()=>{g.remove();if(rr&&cellsFree(rr.col,rr.row,rr.cw,rr.ch,null)){addBox(rr);}});
+      ()=>{g.remove();if(rr)addBox(rr);});
   } else {   // any non-box tool: drag empty grid to PAN (delta-based, grows infinitely)
     e.preventDefault();
     let px=pt(e).clientX, py=pt(e).clientY;
@@ -1270,16 +1437,15 @@ function stageDown(e){
       ()=>{stage.classList.remove("panning"); dispatch({op:"scroll",left:stageWrap.scrollLeft,top:stageWrap.scrollTop},{src:"ui"});});
   }
 }
-// Display cell → coordinates local to the sub-canvas of the expanded container `host`. Uses the real
-// display offset of a box already in that level (the level is re-normalized and may have reflowed);
-// an empty level falls back to the container's interior origin.
-function toLocal(host,c,r){ const hb=rootBoxByFid(host), L=hb&&hb.sub;
-  for(const k in BOX){ const o=BOX[k]; if(L&&o._diag===L)return [Math.max(0,c-o._ox),Math.max(0,r-o._oy)]; }
-  const C=BOX[host]; return [Math.max(0,c-(C.col+NEST_M)),Math.max(0,r-(C.row+NEST_HEAD+NEST_M))]; }
+// Display cell → coordinates local to the sub-canvas of the expanded container `host` (null = the root level),
+// using where that level's (0,0) is shown (container _lo / ROOT_ORIGIN).
+function toLocal(host,c,r){ if(!host)return [Math.max(0,c-ROOT_ORIGIN[0]),Math.max(0,r-ROOT_ORIGIN[1])];   // root level
+  const C=BOX[host], lo=C._lo||[NEST_M,NEST_HEAD+NEST_M];                                                     // where the sub-canvas (0,0) is shown
+  return [Math.max(0,c-(C.col+lo[0])),Math.max(0,r-(C.row+lo[1]))]; }
 function addBox(r){
   const host=dropContainerAt(r.col+r.cw/2, r.row+r.ch/2, "");   // expanded container under the drop centre
   setTool("select");
-  const [col,row]=host?toLocal(host,r.col,r.row):[r.col,r.row];
+  const [col,row]=toLocal(host||null,r.col,r.row);
   const res=dispatch({op:"addBox",parent:host||"",n:"New box",col,row,cw:r.cw,ch:r.ch},{src:"ui"});
   if(res.ok&&BOX[res.fid]){ pin(res.fid); showLevers(res.fid); }
 }
@@ -1290,6 +1456,7 @@ function attachBoxHandlers(el,id){
   bindStart(el,e=>{
     if(!editMode||editingText)return;                 // let native caret/selection work while editing text
     if(tool==="del"){e.stopPropagation();delBox(id);return;}
+    if(tool==="box"&&BOX[id]&&BOX[id]._container){e.stopPropagation();stageDown(e);return;}   // draw a new box INSIDE an expanded box
     if(tool==="arrow"){e.stopPropagation();startArrow(e,id);return;}
     if(tool==="select"){e.stopPropagation();
       // double-tap → inline rename. Detect on POINTERDOWN: the click event is eaten by the stage
@@ -1299,7 +1466,9 @@ function attachBoxHandlers(el,id){
       lastTap={id,t:now};
       startMove(e,id);}
   });
-  el.addEventListener("pointerenter",()=>{if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id);});   // a pinned selection OR an active flow is sticky — hover won't steal it
+  el.addEventListener("pointerenter",()=>{if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id);});
+  el.addEventListener("pointerover",e=>{ const t=e.target.closest&&e.target.closest(".it"); if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id,t?+t.dataset.i:undefined); });
+  el.addEventListener("pointerover",e=>{ const t=e.target.closest&&e.target.closest(".it"); if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id,t?+t.dataset.i:undefined); });   // a pinned selection OR an active flow is sticky — hover won't steal it
   el.addEventListener("click",e=>{e.stopPropagation();if(moved){moved=false;return;}
     if(!editMode){dispatch({op:"select",id},{src:"ui"});return;}
     if(tool!=="select")return;
@@ -1336,7 +1505,7 @@ function renderKeepView(){ const w=stageWrap,sl=w.scrollLeft,st=w.scrollTop,f=fi
 // Restore selection + resize handles after an edit-triggered render (render() clears them).
 function reselect(id){ if(!BOX[id])return; selBox=id; for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
 // Re-parent the box at oldFid into the container targetFid, placing it at the display cell (dropC,dropR).
-// The command drops wires that would cross levels and the page remaps EXPANDED for the moved subtree.
+// The command keeps its arrows (re-attached at the right level); the page remaps EXPANDED for the moved subtree.
 function reparentInto(oldFid,targetFid,dropC,dropR){
   const [col,row]=toLocal(targetFid,dropC,dropR);
   const res=dispatch({op:"reparentBox",id:oldFid,parent:targetFid,col,row},{src:"ui"});
@@ -1498,7 +1667,7 @@ function validExpanded(list){ const valid=new Set(allSubFids(ROOT,"",[])); retur
 // Restore an undo/redo snapshot. Not a command itself: the undo/redo command that calls it is.
 function applyState(st){ const src=st&&DaigramCore.stateRoot(st); if(!src)return;
   ROOT=DaigramCore.buildDiagram(src); EXPANDED=validExpanded(st.expanded); render(); rebuildFlowButtons(); }
-function autosave(){try{const s=captureState();s.__build=BUILD;localStorage.setItem(LSKEY,JSON.stringify(s));}catch(err){}}
+function autosave(){if(EMBED)return;try{const s=captureState();s.__build=BUILD;localStorage.setItem(LSKEY,JSON.stringify(s));}catch(err){}}
 
 /* ---- undo / redo history ---- */
 let history=[], hidx=-1;
@@ -1592,6 +1761,12 @@ const VIEW={
   select(c){ if(c.id===null){ pinned=null; pinnedFlow=null; selBox=null; reset(); return; }
     if(!BOX[c.id])return vfail('select: box "'+c.id+'" is not visible (expand its parent first)');
     if(editMode&&tool==="select")selectEdit(c.id); else pin(c.id); },
+  showTag(c){ if(c.on)HIDDEN_TAGS.delete(c.tag); else HIDDEN_TAGS.add(c.tag); renderKeepView(); rebuildTagBar(); },
+  simplify(c){ if(!rootBoxByFid(c.id))return vfail('simplify: no box "'+c.id+'"');
+    const r=DaigramCore.query(ROOT,{q:"simplify",id:c.id,expanded:[...EXPANDED]}); if(!r.ok)return r;
+    openSimWindow(c.id,r); return {ok:true,neighbours:r.neighbours,arrows:r.arrows}; },
+  closeSimplify(c){ if(c.id===undefined)return {ok:true,closed:closeSimWindows()};
+    if(!SIMWINS.has(c.id))return vfail('closeSimplify: no simplified window for "'+c.id+'"'); closeSimWindow(c.id); return {ok:true,closed:1}; },
   showFlow(c){ const f=FLOWS.find(x=>x.label===c.label); if(!f)return vfail('showFlow: no flow "'+c.label+'"'); showFlow(f); },
   zoom(c){ setZoom(c.zoom); },
   fit(c){ if(c.on!==fitMode)toggleFit(); },
@@ -1614,13 +1789,12 @@ const VIEW={
     catch(err){ flash(o.btn,"⚠ use Export"); return vfail("save: browser storage is full or blocked — use Export"); } },
   import(c){ const r=DaigramCore.apply(ROOT,{op:"load",state:c.state}); if(!r.ok)return r;
     ROOT=r.root; EXPANDED=validExpanded(c.state.expanded); if(!EXPANDED.size)DaigramCore.apply(ROOT,{op:"normalize"});
-    render(); rebuildFlowButtons(); histInit(); autosave(); },
+    render(); rebuildFlowButtons(); rebuildTagBar(); closeSimWindows(); histInit(); autosave(); },
   export(){ download(fileStem()+".json","application/json",JSON.stringify(captureState(),null,1)); },
   saveToFile(c,o){ saveToFile(o.btn); },
   copyConfig(c,o){ const js="const GRID="+JSON.stringify(GRID)+";\nconst BOX="+JSON.stringify(BOX,null,2)+";\nconst W="+JSON.stringify(W,null,2)+";";
     navigator.clipboard.writeText(js).then(()=>flash(o.btn,"Copied ✓"),()=>{prompt("Copy config:",js);}); },
   downloadLog(){ downloadLog(); },
-  record(c){ setRecording(c.on); },
   reset(){ try{localStorage.removeItem(LSKEY);}catch(err){} recFlush(true); location.reload(); },
 };
 function dispatch(cmd,opts){ opts=opts||{}; const t0=performance.now(), src=opts.src||"api";
@@ -1645,14 +1819,17 @@ function afterModel(cmd,res,opts){
   else if(cmd.op==="reparentBox"&&res.fid!==cmd.id){ const o=cmd.id, n=res.fid, re=new Set();
     EXPANDED.forEach(f=>{ if(f===o)re.add(n); else if(f.indexOf(o+"/")===0)re.add(n+f.slice(o.length)); else re.add(f); }); EXPANDED=re; }
   if(!opts.noCommit)commit();
+  if(cmd.op==="load")closeSimWindows();   // their copies of the old model are stale
+  if(cmd.op==="load")closeSimWindows();   // their copies of the old model are stale
   if(cmd.op==="load"||cmd.op==="addFlow"||cmd.op==="deleteFlow")rebuildFlowButtons();
+  if(/^(load|addWire|setWire|deleteWire|deleteBox|reparentBox)$/.test(cmd.op))rebuildTagBar();
   if(opts.view!==false){ if(cmd.op==="load")render(); else renderKeepView(); }
 }
 // Queries: the model catalog (DaigramCore.QUERIES) plus {q:"view"} for what this page shows right now.
 function daigramQuery(q){
-  if(q&&q.q==="view"&&Object.keys(q).length===1)return {ok:true,edit:editMode,tool,zoom,fit:fitMode,expanded:[...EXPANDED],selected:pinned,
+  if(q&&q.q==="view"&&Object.keys(q).length===1)return {ok:true,edit:editMode,tool,zoom,fit:fitMode,expanded:[...EXPANDED],selected:pinned,hiddenTags:[...HIDDEN_TAGS],simplified:[...SIMWINS.keys()],
     grid:[GRID.cols,GRID.rows],boxes:recSnap(),wires:W.length,warnWires:document.querySelectorAll("path.wire.warn").length,
-    recording:{on:RECORDING,sink:REC_SINK,session:REC_SESSION,file:REC_FILE}};
+    recording:{on:true,sink:REC_SINK,session:REC_SESSION,file:REC_FILE}};
   return DaigramCore.query(ROOT,q); }
 function batch(cmds,src){ const results=[]; for(const c of cmds){ const r=dispatch(c,{src}); results.push(r); if(!r.ok)break; }
   return {ok:results.length===cmds.length&&results.every(r=>r.ok),results}; }
@@ -1664,20 +1841,20 @@ function batch(cmds,src){ const results=[]; for(const c of cmds){ const r=dispat
    Sink: served by `node daigram.mjs serve`, lines are POSTed to /api/rec and appended on disk to
    recordings/<page>/<session>.jsonl; opened as a plain file, they stay in this browser (localStorage,
    last 500) and "Log ⤓" downloads them. */
-let RECORDING=true, REC_SEQ=0, REC_SINK="pending", REC_FILE=null, recQ=[], recTimer=null;
+let REC_SEQ=0, REC_SINK="pending", REC_FILE=null, recQ=[], recTimer=null;
 const ACTIONLOG=[], REC_LSKEY=LSKEY+":actions", REC_PAGE=location.pathname||"/diagram.html",
       REC_SESSION=new Date().toISOString().replace(/[:.]/g,"-").slice(0,19)+"-"+Math.random().toString(36).slice(2,6);
 let REC_PRIOR=[]; try{const p=JSON.parse(localStorage.getItem(REC_LSKEY)||"[]");if(Array.isArray(p))REC_PRIOR=p.slice(-500);}catch(_){}   // earlier sessions in this browser (crash-safe)
 function recSnap(){const o={};for(const k in BOX){const b=BOX[k];o[k]=[b.col,b.row,b.cw,b.ch];}return o;}   // displayed geometry of every box
 function recPush(e){ e.seq=REC_SEQ++; e.ts=new Date().toISOString();
   ACTIONLOG.push(e); if(ACTIONLOG.length>5000)ACTIONLOG.shift();
-  if(REC_SINK==="browser")recStoreLocal();
+  if(EMBED){}   // inside a simplified window: kept in memory only (daigram.log()), never written anywhere
+  else if(REC_SINK==="browser")recStoreLocal();
   else { recQ.push(e); if(REC_SINK==="server"&&!recTimer)recTimer=setTimeout(recFlush,250); }
   return e; }
 function recStoreLocal(){ try{localStorage.setItem(REC_LSKEY,JSON.stringify(REC_PRIOR.concat(ACTIONLOG).slice(-500)));}catch(_){} }
-function rec(type,detail){ if(!RECORDING)return; return recPush(Object.assign({k:"trace",session:REC_SESSION,cat:"engine",type,edit:editMode},detail||{})); }
+function rec(type,detail){ return recPush(Object.assign({k:"trace",session:REC_SESSION,cat:"engine",type,edit:editMode},detail||{})); }
 function recCmd(cmd,res,src,opts,ms){
-  if(!RECORDING&&!(cmd&&cmd.op==="record"))return;   // pausing is itself recorded
   const e={k:"cmd",session:REC_SESSION,src,cmd,ok:!!res.ok};
   if(!res.ok)e.error=res.error;
   const out={}; for(const k in res)if(k!=="ok"&&k!=="error")out[k]=res[k]; if(Object.keys(out).length)e.result=out;
@@ -1695,11 +1872,10 @@ function recDetectSink(){ if(!/^https?:$/.test(location.protocol)){recSetSink("b
   fetch("/api/hello?page="+encodeURIComponent(REC_PAGE)+"&session="+encodeURIComponent(REC_SESSION),{cache:"no-store"})
     .then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.daigram){REC_FILE=j.file||null;recSetSink("server");} else recSetSink("browser"); })
     .catch(()=>recSetSink("browser")); }
-function setRecording(on){ RECORDING=on; updateRecBtn(); }
-function updateRecBtn(){ const br=document.getElementById("btnRec"); if(!br)return;
-  br.textContent=RECORDING?(REC_SINK==="server"?"⏺ Rec → file":"⏺ Rec"):"⏸ Rec";
-  br.style.color=RECORDING?"#ff7b72":"#8b949e"; br.style.borderColor=RECORDING?"#ff7b72aa":"#30363d";
-  br.title=(RECORDING?"Recording every action ":"Recording paused ")+(REC_SINK==="server"?"to "+(REC_FILE||"recordings/"):"in this browser only — serve the page with `node daigram.mjs serve` to record to files")+" — click to "+(RECORDING?"pause":"resume"); }
+// Recording is always on; the toolbar dot says where it goes.
+function updateRecBtn(){ const el=document.getElementById("recStatus"); if(!el)return;
+  el.title=REC_SINK==="server"?"Recording every action to "+(REC_FILE||"recordings/"):"Recording every action in this browser (Log ⤓ downloads it) — serve the page with `node daigram.mjs serve` to record to files";
+  el.textContent=REC_SINK==="server"?"● → file":"●"; }
 function downloadLog(){ if(!ACTIONLOG.length){alert("No actions recorded yet.");return;}
   download("daigram-"+fileStem()+"-"+REC_SESSION+".jsonl","application/x-ndjson",ACTIONLOG.map(e=>JSON.stringify(e)).join("\n")); }
 /* raw pointer events (cat:"pointer"): down/up/click/dblclick/wheel always; moves recorded while pressed/dragging,
@@ -1707,7 +1883,7 @@ function downloadLog(){ if(!ACTIONLOG.length){alert("No actions recorded yet.");
 let _pMove=0,_pCell="";
 function _recTgt(e){const t=e.target; if(!(t&&t.nodeType))return null; for(const k in boxEls){if(boxEls[k]&&boxEls[k].contains(t))return k;} return null;}
 function _recCell(e){try{const c=evCell(e);return c&&isFinite(c[0])?c:null;}catch(_){return null;}}
-function pRec(kind,e){ if(!RECORDING)return; rec("pointer",{cat:"pointer",kind,x:Math.round(e.clientX||0),y:Math.round(e.clientY||0),cell:_recCell(e),tgt:_recTgt(e),buttons:e.buttons}); }
+function pRec(kind,e){ rec("pointer",{cat:"pointer",kind,x:Math.round(e.clientX||0),y:Math.round(e.clientY||0),cell:_recCell(e),tgt:_recTgt(e),buttons:e.buttons}); }
 window.addEventListener("pointerdown",e=>pRec("down",e),true);
 window.addEventListener("pointerup",e=>pRec("up",e),true);
 window.addEventListener("dblclick",e=>pRec("dblclick",e),true);
@@ -1730,8 +1906,8 @@ async function replay(input,opts){ opts=opts||{};
   REPLAYING=true;
   try{
     if(editMode)setMode(false);
-    ROOT=DaigramCore.buildDiagram(DaigramCore.stateRoot(hdr.state)); EXPANDED=validExpanded(hdr.state.expanded);
-    render(); rebuildFlowButtons();
+    ROOT=DaigramCore.buildDiagram(DaigramCore.stateRoot(hdr.state)); EXPANDED=validExpanded(hdr.state.expanded); HIDDEN_TAGS.clear(); closeSimWindows();   // the filter is view state: a replay starts with every tag on
+    render(); rebuildFlowButtons(); rebuildTagBar();
     let booted=false, prev=null;
     for(const l of cmds){
       if(!booted&&l.src!=="boot"){histInit();booted=true;}             // the page's boot loads/normalizes, then starts undo history
@@ -1772,7 +1948,7 @@ function onClick(id,mk){ const b=typeof id==="string"?document.getElementById(id
 onClick("btnUndo",()=>({op:"undo"})); onClick("btnRedo",()=>({op:"redo"}));
 onClick("btnSave",()=>({op:"save"})); onClick("btnReset",()=>({op:"reset"})); onClick("btnExport",()=>({op:"export"}));
 onClick("btnSaveFile",()=>({op:"saveToFile"})); onClick("btnCopyCfg",()=>({op:"copyConfig"}));
-onClick("btnRec",()=>({op:"record",on:!RECORDING})); onClick("btnLog",()=>({op:"downloadLog"}));
+onClick("btnLog",()=>({op:"downloadLog"}));
 onClick("btnEdit",()=>({op:"setMode",edit:!editMode}));
 document.querySelectorAll(".tool").forEach(b=>onClick(b,()=>({op:"setTool",tool:b.dataset.tool})));
 // Opening a file picker is not an action; what the picked file does (import / replay) is.
@@ -1810,6 +1986,69 @@ function rebuildFlowButtons(){ toolbarEl.querySelectorAll(".flowbtn").forEach(b=
   (ROOT.FLOWS||[]).forEach(f=>{ const b=toolbarBtn(f.label,["#2dd4bf","#5eead4"],()=>({op:"showFlow",label:f.label}),"flowbtn");
     toolbarEl.insertBefore(b,btnExpandAll); }); }
 
+/* ---- arrow tag dropdown: a legend of the tags the arrows use; each row = checkbox + sample arrow + name + count. Unchecked = hidden ---- */
+const tagDD=document.createElement("div"), tagBtn=document.createElement("button"), tagPanel=document.createElement("div"); let tagOpen=false;
+tagDD.className="tagdd"; tagBtn.type="button"; tagBtn.className="tagbtn"; tagPanel.className="tagpanel"; tagDD.append(tagBtn,tagPanel); toolbarEl.insertBefore(tagDD,hintEl||null);
+function setTagOpen(o){ tagOpen=o; tagPanel.style.display=o?"block":"none"; tagBtn.classList.toggle("on",o); tagBtn.setAttribute("aria-expanded",o); }
+tagBtn.addEventListener("click",e=>{ e.stopPropagation(); setTagOpen(!tagOpen); });
+tagPanel.addEventListener("click",e=>e.stopPropagation());
+document.addEventListener("click",()=>{ if(tagOpen)setTagOpen(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&tagOpen)setTagOpen(false); });
+// a small drawing of an arrow, styled exactly like the real ones (same classes and end markers)
+function sampleArrow(w){ const st=WIRE_COLORS[w.style]?w.style:"", look=DaigramCore.wireLook(w), NS=SVGNS;
+  const svg=document.createElementNS(NS,"svg"); svg.setAttribute("width",46); svg.setAttribute("height",14); svg.setAttribute("viewBox","0 0 46 14"); svg.setAttribute("class","tagsample");
+  const path=document.createElementNS(NS,"path"); path.setAttribute("class","wire"+(st?" "+st:"")+(look.line!=="solid"?" "+look.line:"")); path.setAttribute("d","M5,7 L38,7");
+  if(look.head!=="none")path.setAttribute("marker-end","url(#"+markerId(look.head,st)+")");
+  if(look.tail!=="none")path.setAttribute("marker-start","url(#"+markerId(look.tail,st)+")");
+  svg.appendChild(path); return svg; }
+function rebuildTagBar(){
+  const tags=new Map();   // tag -> {n, looks: distinct sample wires}
+  (function walk(D){ (D.W||[]).forEach(w=>{ if(!w.tag)return; const t=tags.get(w.tag)||{n:0,looks:new Map()}; tags.set(w.tag,t); t.n++;
+      const l=DaigramCore.wireLook(w), k=[l.line,l.head,l.tail,w.style||""].join("|"); if(!t.looks.has(k))t.looks.set(k,w); });
+    for(const k in D.BOX||{})if(D.BOX[k].sub)walk(D.BOX[k].sub); })(ROOT);
+  tagDD.style.display=tags.size?"":"none"; tagPanel.innerHTML=""; if(!tags.size){ setTagOpen(false); return; }
+  const hidden=[...tags.keys()].filter(t=>HIDDEN_TAGS.has(t)).length;
+  tagBtn.textContent="Arrows ▾"+(hidden?" ("+(tags.size-hidden)+"/"+tags.size+")":""); tagBtn.title="Show or hide arrows by type";
+  [...tags.keys()].sort().forEach(tag=>{ const info=tags.get(tag);
+    const lab=document.createElement("label"), cb=document.createElement("input"), samples=document.createElement("span"), nm=document.createElement("span"), n=document.createElement("small");
+    cb.type="checkbox"; cb.checked=!HIDDEN_TAGS.has(tag); cb.dataset.tag=tag;
+    samples.className="tagsamples"; [...info.looks.values()].slice(0,3).forEach(w=>samples.appendChild(sampleArrow(w)));
+    nm.className="tagname"; nm.textContent=tag; n.textContent=info.n;
+    lab.append(cb,samples,nm,n); lab.className=cb.checked?"":"off"; tagPanel.appendChild(lab);
+    cb.addEventListener("change",()=>dispatch({op:"showTag",tag,on:cb.checked},{src:"ui"}));
+  });
+  tagPanel.style.display=tagOpen?"block":"none";
+}
+
+/* ---- simplified windows: a small copy of this very page (an iframe) showing one box and its neighbours ---- */
+const SIMWINS=new Map();   // focus fid -> {el}
+let simZ=80;
+function openSimWindow(fid,r){
+  closeSimWindow(fid);
+  const sub=DaigramCore.buildDiagram(r.root), name=(rootBoxByFid(fid)||{}).n||fid, title="Simplified · "+name;
+  const embed=JSON.stringify({expanded:r.expanded,select:r.focus}).replace(/</g,"\\u003c");
+  const html=DaigramCore.spliceConfig(HTML_SRC,sub).replace(/let SOURCE=(?:"[^"\n]*"|null);/,"let SOURCE=null;").replace(/let EMBED=[^\n]*;\n/,"let EMBED="+embed+";\n")
+    .replace(/<title>[\s\S]*?<\/title>/,"<title>"+title.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</title>");
+  const el=document.createElement("div"); el.className="simwin"; el.dataset.fid=fid;
+  const bar=document.createElement("div"), ttl=document.createElement("span"), meta=document.createElement("span"), x=document.createElement("button"), frame=document.createElement("iframe");
+  bar.className="simbar"; ttl.className="simtitle"; ttl.textContent=title; meta.className="simmeta";
+  meta.textContent=r.neighbours+" connected box"+(r.neighbours===1?"":"es")+" · "+r.arrows+" arrow"+(r.arrows===1?"":"s");
+  x.type="button"; x.className="simclose"; x.textContent="×"; x.title="Close this window";
+  frame.className="simframe"; frame.title=title; frame.srcdoc=html;
+  bar.append(ttl,meta,x); el.append(bar,frame); simLayer.appendChild(el);
+  const n=SIMWINS.size, w=Math.min(1000,innerWidth-40), h=Math.min(720,innerHeight-90);
+  el.style.width=w+"px"; el.style.height=h+"px"; el.style.left=Math.max(10,innerWidth-w-20-30*n)+"px"; el.style.top=(70+30*n)+"px"; el.style.zIndex=++simZ;
+  el.addEventListener("pointerdown",()=>{ el.style.zIndex=++simZ; }); el.addEventListener("click",e=>e.stopPropagation());
+  x.addEventListener("click",e=>{ e.stopPropagation(); dispatch({op:"closeSimplify",id:fid},{src:"ui"}); });
+  bar.addEventListener("pointerdown",e=>{ if(e.target===x)return; const ox=e.clientX-el.offsetLeft, oy=e.clientY-el.offsetTop; bar.setPointerCapture(e.pointerId);
+    const mv=ev=>{ el.style.left=Math.max(-w+80,Math.min(innerWidth-80,ev.clientX-ox))+"px"; el.style.top=Math.max(0,Math.min(innerHeight-30,ev.clientY-oy))+"px"; };
+    const up=()=>{ bar.removeEventListener("pointermove",mv); bar.removeEventListener("pointerup",up); }; bar.addEventListener("pointermove",mv); bar.addEventListener("pointerup",up); });
+  SIMWINS.set(fid,{el});
+}
+function closeSimWindow(fid){ const w=SIMWINS.get(fid); if(w){ w.el.remove(); SIMWINS.delete(fid); } }
+function closeSimWindows(){ const n=SIMWINS.size; [...SIMWINS.keys()].forEach(closeSimWindow); return n; }
+const simLayer=document.createElement("div"); simLayer.className="simlayer"; document.body.appendChild(simLayer);
+
 /* ---- boot ---- */
 if(SOURCE){ const b=document.getElementById("btnSave"); b.title="Write the diagram back to "+SOURCE; }
 { const opt=(sel,v)=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); };
@@ -1818,15 +2057,19 @@ if(SOURCE){ const b=document.getElementById("btnSave"); b.title="Write the diagr
 { const sel=document.getElementById("ef-cls"), have=new Set([...sel.options].map(o=>o.value));   // this page's own .box.<cls> styles are valid classes too
   DaigramCore.addBoxClasses(DaigramCore.boxClassesInCss([...document.querySelectorAll("style")].map(s=>s.textContent).join("\n")))
     .forEach(c=>{ if(!have.has(c)&&c!=="multi"){ const o=document.createElement("option"); o.value=c; o.textContent=c; sel.appendChild(o); } }); }
-render(); rebuildFlowButtons();
+if(EMBED){ document.body.classList.add("embed"); EXPANDED=new Set(EMBED.expanded||[]); }
+render(); rebuildFlowButtons(); rebuildTagBar();
 recPush({k:"session",session:REC_SESSION,v:DaigramCore.VERSION,build:BUILD,title:document.title,page:REC_PAGE,ua:navigator.userAgent,state:captureState()});
-recDetectSink(); updateRecBtn();
-try{const saved=localStorage.getItem(LSKEY);if(saved){const s=JSON.parse(saved);
+if(!EMBED)recDetectSink(); updateRecBtn();
+try{const saved=EMBED?null:localStorage.getItem(LSKEY);if(saved){const s=JSON.parse(saved);
   if(s.__build===BUILD){ dispatch({op:"load",state:s},{src:"boot",noCommit:true});     // only restore a save made against THIS build
     if(!EXPANDED.size)dispatch({op:"normalize"},{src:"boot",noCommit:true}); }      // normalize only when collapsed
   else localStorage.removeItem(LSKEY);
 }}catch(err){}
 histInit();
+if(EMBED){ dispatch({op:"fit",on:true},{src:"boot",noCommit:true}); if(EMBED.select&&BOX[EMBED.select])dispatch({op:"select",id:EMBED.select},{src:"boot",noCommit:true});
+  setDetailsOpen(false);   // the window is small: the details pane opens with its ◂ Details button
+  window.addEventListener("load",()=>{ if(fitMode)doFit(); }); }
 { const qp=new URLSearchParams(location.search), log=qp.get("replay");   // ?replay=<recording url>[&speed=1] — e.g. a file under /recordings/
   if(log)fetch(log).then(r=>r.text()).then(t=>replay(t,{speed:+qp.get("speed")||0})).then(out=>console.log("daigram replay",out)); }
 </script>

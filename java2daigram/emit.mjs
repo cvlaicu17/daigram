@@ -8,6 +8,7 @@ const GRID = { cell: 50, gap: 5 };
 const FW = 8, MW = 10, CHAN = 5;          // field box width, method box width, channel between the two columns
 const BOXH = 1, PITCH = 2;                // member box height, row pitch (1 spare row = routing channel)
 const CLASS_W = 5, CLASS_H = 2;           // collapsed class box
+const CRC_W = 9, CRC_H = 3;               // collapsed class box drawn as a CRC card (--crc); its height grows to fit the text
 const VIS = { public: '+', protected: '#', private: '-' };
 
 const simpleName = t => t.replace(/<.*>/g, '').split('.').pop();
@@ -19,7 +20,8 @@ const vis = m => VIS[m.find(x => VIS[x])] || '~';
 const esc = s => String(s ?? '');
 
 export function emitDaigram(model, opts = {}) {
-  const { title = 'Java classes', intro = '', hideReads = false } = opts;
+  const { title = 'Java classes', intro = '', hideReads = false, crc = false } = opts;
+  const CW = crc ? CRC_W : CLASS_W, CH = crc ? CRC_H : CLASS_H;
   const types = new Map(model.types.map(t => [t.fqn, t]));
 
   // ---------- ids ----------
@@ -236,12 +238,12 @@ export function emitDaigram(model, opts = {}) {
     let bodyRows = Math.max(fields.length, methods.length) * PITCH;
     let width = fields.length || methods.length ? FW + CHAN + MW : 0;
     // nested types: a strip of collapsed boxes below the two columns
-    let x = 0, row = bodyRows ? bodyRows + 1 : 0, rowH = 0; const WRAP = Math.max(width, 3 * (CLASS_W + 2));
+    let x = 0, row = bodyRows ? bodyRows + 1 : 0, rowH = 0; const WRAP = Math.max(width, 3 * (CW + 2));
     for (const fq of T.inner) {
       const I = types.get(fq); const ib = buildType(I, level + 1);
-      if (x && x + CLASS_W > WRAP) { x = 0; row += CLASS_H + 2; }
-      Object.assign(ib, { col: x, row, cw: CLASS_W, ch: CLASS_H });
-      sub.boxes[typeId(I)] = ib; x += CLASS_W + 2; width = Math.max(width, x - 2); rowH = CLASS_H;
+      if (x && x + CW > WRAP) { x = 0; row += rowH + 2; rowH = 0; }
+      Object.assign(ib, { col: x, row, cw: CW });   // ch: the card's own height
+      sub.boxes[typeId(I)] = ib; x += CW + 2; width = Math.max(width, x - 2); rowH = Math.max(rowH, ib.ch);
     }
     const rows = row + rowH || bodyRows;
     const ecw = Math.max(width + 0, 8), ech = Math.max(rows, 4);
@@ -258,11 +260,122 @@ export function emitDaigram(model, opts = {}) {
     if (cb) { summary = cb.summary; di = { first: '', rest: di.cut ? di.rest : [di.first, di.rest].filter(Boolean).join(' ') }; pts = [...cb.pts, ...pts.filter(p => !p.startsWith('implemented / extended by'))]; }
     else summary = summaryClass(T, di);
     desc[path] = mkDesc(T.kind, summary, di, pts, `${T.file}:${T.line}`, `${T.mods.join(' ')} ${T.kind} ${T.simple}${T.typeParams}`.trim());
-    const box = { n: T.simple, s: counts, cls: clsOfType(T), col: 0, row: 0, cw: CLASS_W, ch: CLASS_H };
+    const box = { n: T.simple, s: counts, cls: clsOfType(T), col: 0, row: 0, cw: CW, ch: CH };
     if (T.kind === 'interface') box.stereo = '«interface»';
+    if (crc) {   // CRC card: what the class is responsible for, and whom it needs to do it
+      const supers = [...T.extends, ...T.implements].map(x => types.get(x).simple);
+      const card = crcCard(T);
+      Object.assign(box, { kind: 'crc', resp: card.map(r => r.r), collab: card.map(r => r.c.join(', ')) });
+      if (supers.length) box.s = `${T.kind} · ${T.extends.length ? 'extends' : 'implements'} ${listOf(supers, supers.length)}`;
+      if (T.kind === 'enum') box.stereo = '«enum»'; else if (T.kind === 'record') box.stereo = '«record»';
+      box.ch = crcRows(box);
+      desc[path].pts.unshift(...card.map(r => 'responsibility: ' + r.r + (r.c.length ? '  ⟶  ' + r.c.join(', ') : '')).map(html));
+    }
     if (Object.keys(sub.boxes).length) { box.sub = sub; box.ecw = ecw; box.ech = ech; }
     return box;
   }
+
+  // ---------- CRC cards (--crc): Responsibilities (what it does / knows) and Collaborators (whom it needs) ----------
+  const subtree = fqn => [fqn, ...types.get(fqn).inner.flatMap(subtree)];
+  const human = n => n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').toLowerCase();
+  const uniq = a => [...new Set(a)];
+  const all_ = a => listOf(a, a.length);   // every item: a card shows its whole text
+  // Collaborators: the scanned classes a class sends messages to (calls, creates, reads, writes, hands things to) and the library
+  // types it holds in fields ("HttpClient (ext)"). Each responsibility row gets the collaborators ITS code uses.
+  const scannedNames = new Set(model.types.map(t => t.simple)), PLAIN = /^(String|Object|Integer|Long|Double|Float|Boolean|Short|Byte|Character|Number|StringBuilder|StringBuffer|BigDecimal|BigInteger|List|Map|Set|Collection|Optional|Duration|Instant|LocalDate|LocalDateTime|OffsetDateTime|ZonedDateTime|UUID|URI|URL|Path|Logger|Pattern|Class|Void|Iterable|Supplier|Consumer|Function|Runnable|Callable|Predicate|BiConsumer|BiFunction|Atomic\w+|Concurrent\w*Map|\w*List|\w*Set|\w*Map|\w*Queue|byte|int|long|double|float|boolean|char|short|var)$/;
+  function collabCtx(T) {
+    const mine = new Set(subtree(T.fqn)), top = topOf(T.fqn).fqn, cnt = new Map();
+    const nameOf = e => {   // the collaborator an edge reaches, or null (inheritance, or inside this class)
+      if (!mine.has(e.from.t) || mine.has(e.to.t) || /^(extends|implements|overrides)$/.test(e.kind)) return null;
+      return (topOf(e.to.t).fqn === top ? types.get(e.to.t) : topOf(e.to.t)).simple;   // inside the same outer class: the nested type itself
+    };
+    const extOf = (t, f) => uniq((f.type.match(/[A-Za-z_][\w.]*/g) || []).map(x => x.split('.').pop())
+      .filter(n => !PLAIN.test(n) && !scannedNames.has(n) && /^[A-Z]\w/.test(n) && !(t.typeParams || '').includes(n)).map(n => n + ' (ext)'));
+    for (const e of E) { const n = nameOf(e); if (n) cnt.set(n, (cnt.get(n) || 0) + (e.count || 1)); }
+    const order = [...cnt].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n]) => n);
+    const fieldOf = new Map();
+    for (const t of subtree(T.fqn).map(f => types.get(f))) for (const f of t.fields) { fieldOf.set(t.fqn + '#' + f.id, { t, f }); for (const x of extOf(t, f)) if (!order.includes(x)) order.push(x); }
+    // every member of this class a set of methods reaches through its own calls / method references (private helpers count)
+    const reach = starts => { const seen = new Set(starts), todo = [...starts];
+      while (todo.length) { const kk = todo.pop(); for (const e of [...(callsFrom.get(kk) || []), ...(refsFrom.get(kk) || [])]) { const k2 = key(e.to); if (mine.has(e.to.t) && e.to.m && !seen.has(k2)) { seen.add(k2); todo.push(k2); } } }
+      return seen; };
+    const used = keys => { const out = new Set();   // collaborators the code of these members touches
+      for (const e of E) { const kk = key(e.from); if (!keys.has(kk)) continue; const n = nameOf(e); if (n) out.add(n);
+        if ((e.kind === 'reads' || e.kind === 'writes') && fieldOf.has(key(e.to))) { const { t, f } = fieldOf.get(key(e.to)); extOf(t, f).forEach(x => out.add(x)); typesIn(f).forEach(x => out.add(x)); } }
+      return out; };
+    const sort = set => order.filter(n => set.has(n));
+    function typesIn(f) { return (f.type.match(/[A-Za-z_][\w.]*/g) || []).map(x => x.split('.').pop()).filter(n => order.includes(n) && n !== T.simple); }
+    return { order, reach, used, sort, extOf, fieldOf, nameOf, typesIn };
+  }
+  function crcCard(T) {   // → rows [{ r: responsibility, c: [its collaborators] }]
+    const X = collabCtx(T), R = [], ms = T.methods, k = m => key({ t: T.fqn, m: m.id });
+    const row = (r, c = new Set()) => R.push({ r, c: X.sort(c instanceof Set ? c : new Set(c)) });
+    const via = list => X.used(X.reach(list.map(k)));   // collaborators that these methods (and the helpers they call) use
+    const doc = (T.doc || '').split(/\s@\w+/)[0].trim(), first = (doc.match(/^(.+?[.!?])(\s|$)/) || [, doc])[1];   // the whole first sentence
+    if (first) row(first.replace(/\.$/, ''));
+    if (T.kind === 'enum') row('lists the values: ' + all_(T.fields.filter(f => f.enumConst).map(f => f.name)));
+    if (T.kind === 'record') row('carries: ' + all_(T.fields.map(f => f.name)));
+    const cb = callbackInfo(T);
+    if (cb) row('tells outside code about: ' + all_(ms.filter(m => m.kind === 'method' && !m.mods.includes('static')).map(m => human(m.name.replace(/^on(?=[A-Z])/, '')))));
+    else if (T.kind === 'interface') row('defines: ' + all_(uniq(ms.filter(m => m.kind === 'method').map(m => m.name + '()'))));
+    const impl = model.types.filter(x => x.implements.includes(T.fqn) || x.extends.includes(T.fqn)).map(x => x.simple);
+    if (T.kind === 'interface' && impl.length) row('implemented by: ' + all_(impl));
+    // implementing someone else's contract (a listener, a callback): say whose, and which events it handles
+    const acts = new Map();
+    for (const m of ms) for (const e of overFrom.get(k(m)) || []) { const S = types.get(e.to.t); if (S.kind === 'interface') (acts.get(S.simple) || acts.set(S.simple, []).get(S.simple)).push(m); }
+    for (const [n, mm] of acts) row(`acts as ${n}: handles ${all_(uniq(mm.map(m => human(m.name.replace(/^on(?=[A-Z])/, '')))))}`, via(mm));
+    // threads and timers (the "what runs in a loop" question)
+    const execF = T.fields.filter(f => /\b(ScheduledExecutorService|ExecutorService|Executor|Thread|Timer|ForkJoinPool)\b/.test(f.type));
+    if (execF.length) row(`runs work on its own thread (${execF.map(f => f.name).join(', ')})`, execF.flatMap(f => X.extOf(T, f)));
+    const timedNames = uniq(ms.flatMap(m => m.body ? [...m.body.text.matchAll(/\.schedule\w*\(\s*(?:\(\)\s*->\s*)?(?:this::)?(\w+)/g)].map(x => x[1]) : []));
+    if (timedNames.length) row('schedules on a timer: ' + all_(timedNames.map(n => n + '()')), via(ms.filter(m => timedNames.includes(m.name))));
+    const hooks = uniq(ms.flatMap(m => hooksCalled(k(m))).map(h => h.split('.')[0]));
+    if (hooks.length) row('notifies outside code via ' + all_(hooks), hooks);
+    const creates = uniq(E.filter(e => e.kind === 'instantiates' && e.from.t === T.fqn && e.to.t !== T.fqn).map(e => types.get(e.to.t).simple));
+    const madeBy = new Set(E.filter(e => e.kind === 'instantiates' && e.from.t === T.fqn).map(X.nameOf).filter(Boolean));
+    // operations (public methods): "create / list / update / delete schedule", bare verbs on one line, accessors as "gives access to"
+    const VERB = /^(start|stop|run|create|update|delete|remove|add|list|get|is|has|set|send|connect|disconnect|close|open|build|fetch|find|load|save|upsert|transfer|validate|register|subscribe|unsubscribe|discover|refresh|handle|process|parse|apply|clear|reset|init|initialize|configure|schedule|cancel|submit|notify|emit|publish|read|write|put|post|patch|execute|invoke|check|verify|render|log|wait|retry|request|resolve|to|with|of|from|as|on|can|should)$/;
+    const calledFromOutside = m => (callsTo.get(k(m)) || []).some(e => topOf(e.from.t).fqn !== topOf(T.fqn).fqn);
+    const pub = ms.filter(m => m.kind === 'method' && T.kind !== 'interface' && !m.mods.includes('private') && (m.mods.includes('public') || calledFromOutside(m))
+      && !/^(toString|equals|hashCode)$/.test(m.name) && !(overFrom.get(k(m)) || []).length);
+    const bare = [], access = [], byObj = new Map(), mBare = [], mAccess = [];
+    for (const m of pub) {
+      const w = human(m.name).split(' ');
+      if (!VERB.test(w[0]) && !m.params.length && m.returnType && m.returnType !== 'void') { access.push(w.join(' ')); mAccess.push(m); continue; }   // vehicles(), uuid()
+      const verb = w[0], obj = w.slice(1).join(' ');
+      if (/^(get|is|has)$/.test(verb) && obj) { access.push(obj); mAccess.push(m); continue; }
+      if (!obj) { bare.push(verb); mBare.push(m); continue; }
+      const ok = obj.replace(/s$/, ''); const g = byObj.get(ok) || byObj.set(ok, { obj: ok, verbs: [], ms: [] }).get(ok); g.verbs.push(verb); g.ms.push(m);
+    }
+    const ops = [];
+    if (uniq(bare).length) ops.push([all_(uniq(bare)), mBare]);
+    const OG = [...byObj.values()].map(g => ({ ...g, verbs: uniq(g.verbs) })), byVerb = new Map();
+    OG.filter(g => g.verbs.length > 1).sort((x, y) => y.verbs.length - x.verbs.length).forEach(g => ops.push([`${g.verbs.join(' / ')} ${g.obj}`, g.ms]));
+    for (const g of OG.filter(g => g.verbs.length === 1)) { const v = byVerb.get(g.verbs[0]) || byVerb.set(g.verbs[0], { o: [], ms: [] }).get(g.verbs[0]); v.o.push(g.obj); v.ms.push(...g.ms); }
+    [...byVerb].sort((x, y) => y[1].o.length - x[1].o.length).forEach(([v, g]) => ops.push([`${v} ${all_(g.o)}`, g.ms]));
+    if (uniq(access).length) ops.push(['gives access to: ' + all_(uniq(access)), mAccess]);
+    for (const [r, mm] of ops) row(r, via(mm));
+    if (creates.length) row('creates ' + all_(creates), madeBy);
+    const state = T.fields.filter(f => !f.enumConst && !f.mods.includes('static') && T.kind !== 'record');
+    if (state.length) row('keeps: ' + all_(state.map(f => f.name)), state.flatMap(f => [...X.typesIn(f), ...X.extOf(T, f)]));
+    // collaborators no row claimed (used only by constructors, initializers or private code nothing public reaches)
+    const claimed = new Set(R.flatMap(x => x.c)), rest = X.order.filter(n => !claimed.has(n));
+    if (rest.length) row('set-up and internal helpers', rest);
+    if (!R.length) row('—');
+    return R;
+  }
+  // How many grid rows a card needs so all its text shows (estimated: the page wraps the lines; ~6 px per character at 10.5 px, rounded up)
+  function crcRows(box) {
+    const wpx = CRC_W * GRID.cell - GRID.gap,   // a box spans cells × cell − gap pixels
+      perLine = px => Math.max(8, Math.floor(px / 6));
+    const wrap = (l, n) => { let rows = 1, cur = 0; for (const w of String(l).split(' ')) { if (cur && cur + 1 + w.length > n) { rows++; cur = w.length; } else cur += (cur ? 1 : 0) + w.length; } return rows + Math.floor(cur / (n + 1)); };
+    const nl = perLine(wpx * .62 - 13 - 9), nc = perLine(wpx * .38 - 13 - 9);
+    const lines = box.resp.map((r, i) => Math.max(r ? wrap(r, nl) : 1, String(box.collab[i] || '').split(/,\s*/).filter(Boolean).reduce((t, c) => t + wrap(c, nc), 0)));
+    const px = 36 + (box.stereo ? 12 : 0) + 15 + lines.reduce((t, n) => t + 13.3 * n + 5, 0) + 10;   // header, column titles, rows (+ padding and divider)
+    return Math.max(CRC_H, Math.ceil((px + GRID.gap) / GRID.cell));
+  }
+
+
 
   // ---------- root level: classes grouped by package ----------
   // class-level dependencies (between top-level classes) → order classes so callers sit before what they use
@@ -283,12 +396,14 @@ export function emitDaigram(model, opts = {}) {
   const pkgs = [...byPkg.keys()].sort();
   const common = (() => { const p = pkgs.map(x => x.split('.')); let i = 0; while (p.every(x => x[i] && x[i] === p[0][i]) && i < Math.min(...p.map(x => x.length)) - 1) i++; return p[0].slice(0, i).join('.'); })();
   const root = { grid: { cols: 40, rows: 20, cell: GRID.cell, gap: GRID.gap }, boxes: {}, wires: [], zones: [], desc, flows: [] };
-  const PX = CLASS_W + 5, PY = CLASS_H + 4;   // pitch between collapsed classes
+  const PX = CW + 5, GAPY = 4;   // pitch between collapsed classes; a row is as tall as its tallest box + GAPY
+  const built = new Map(topLevel.map(t => [t.fqn, buildType(t, 0)]));
   // package zones go in two columns (shorter column first), most "upstream" package (lowest dependency level) first
   const zones = pkgs.map(pkg => {
     const list = byPkg.get(pkg).sort((x, y) => (level.get(x.fqn) - level.get(y.fqn)) || x.simple.localeCompare(y.simple));
     const cols = Math.min(Math.max(1, Math.ceil(Math.sqrt(list.length * 1.1))), 5), rows = Math.ceil(list.length / cols);
-    return { pkg, list, cols, rows, w: cols * PX + 1, h: rows * PY + 2, lv: Math.min(...list.map(t => level.get(t.fqn))) };
+    const rowH = Array.from({ length: rows }, (_, r) => Math.max(...list.slice(r * cols, r * cols + cols).map(t => built.get(t.fqn).ch)) + GAPY);
+    return { pkg, list, cols, rows, rowH, w: cols * PX + 1, h: rowH.reduce((a, b) => a + b, 0) + 2, lv: Math.min(...list.map(t => level.get(t.fqn))) };
   }).sort((x, y) => x.lv - y.lv || y.list.length - x.list.length);
   const NCOL = zones.length > 1 ? 2 : 1, colX = Array(NCOL).fill(1), colY = Array(NCOL).fill(1);
   const colW = Array(NCOL).fill(0);
@@ -296,7 +411,7 @@ export function emitDaigram(model, opts = {}) {
   for (let i = 1; i < NCOL; i++) colX[i] = colX[i - 1] + colW[i - 1] + 4;
   for (const z of zones) {
     const x0 = colX[z.c], y0 = z.y;
-    z.list.forEach((t, i) => { const b = buildType(t, 0); b.col = x0 + 1 + (i % z.cols) * PX; b.row = y0 + 2 + Math.floor(i / z.cols) * PY; root.boxes[typeId(t)] = b; });
+    z.list.forEach((t, i) => { const b = built.get(t.fqn), r = Math.floor(i / z.cols); b.col = x0 + 1 + (i % z.cols) * PX; b.row = y0 + 2 + z.rowH.slice(0, r).reduce((a, c) => a + c, 0); root.boxes[typeId(t)] = b; });
     root.zones.push({ col: x0, row: y0, cw: z.w, ch: z.h, label: z.pkg.slice(common.length).replace(/^\./, '') || z.pkg.split('.').pop(), kind: 'eks' });
   }
   root.grid.cols = colX[NCOL - 1] + colW[NCOL - 1] + 3; root.grid.rows = Math.max(...colY) + 1;
@@ -307,9 +422,9 @@ export function emitDaigram(model, opts = {}) {
   for (const e of E) {
     const f = pathOf(e.from), t = pathOf(e.to); if (f === t) continue;
     switch (e.kind) {
-      case 'extends': addW(f, t, { kind: 'generalization', tag: 'inheritance' }); break;
-      case 'implements': addW(f, t, { kind: 'realization', tag: 'inheritance' }); break;
-      case 'overrides': addW(f, t, { kind: types.get(e.to.t).kind === 'interface' ? 'realization' : 'generalization', tag: 'inheritance' }); break;
+      case 'extends': addW(f, t, { kind: 'generalization', tag: 'extends' }); break;
+      case 'implements': addW(f, t, { kind: 'realization', tag: 'implements' }); break;
+      case 'overrides': { const viaInterface = types.get(e.to.t).kind === 'interface'; addW(f, t, { kind: viaInterface ? 'realization' : 'generalization', tag: viaInterface ? 'implements' : 'extends' }); break; }
       case 'instantiates': addW(f, t, { kind: 'create', tag: 'instantiates', style: 'f1', label: e.label === 'anonymous' ? 'new (anon)' : e.label === '::new' ? '::new' : '' }); break;
       case 'calls': addW(f, t, { tag: 'calls', style: 'blue' }); break;
       case 'refs': addW(f, t, { kind: 'dependency', tag: 'references', style: 'f2', label: e.label }); break;
@@ -318,11 +433,11 @@ export function emitDaigram(model, opts = {}) {
       case 'injects': addW(f, t, { kind: 'directed', tag: 'injects', style: 'f2', label: '⇒ ' + e.label }); break;
     }
   }
-  // collapsed overview: ONE arrow per class pair (creation wins over plain use), so the overview stays readable
+  // collapsed overview: per class pair one teal arrow for creation ("new") and, when there is more, one blue arrow for everything else ("uses")
   for (const a of agg.values()) {
     const f = typeId(types.get(a.a)), t = typeId(types.get(a.b));
-    if (a.inst) addW(f, t, { kind: 'create', tag: 'overview', style: 'f1', label: a.uses ? `new · uses ×${a.uses}` : (a.inst > 1 ? `new ×${a.inst}` : 'new') });
-    else addW(f, t, { kind: 'dependency', tag: 'overview', style: 'blue', label: `uses ×${a.uses}` });
+    if (a.inst) addW(f, t, { kind: 'create', tag: 'overview: new', style: 'f1', label: a.inst > 1 ? `new ×${a.inst}` : 'new' });
+    if (a.uses) addW(f, t, { kind: 'dependency', tag: 'overview: uses', style: 'blue', label: `uses ×${a.uses}` });
   }
   // ---------- flows: the life of every late-set / injected field ----------
   for (const T of model.types) for (const f of T.fields) {

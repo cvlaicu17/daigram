@@ -284,6 +284,27 @@ test("UML box kinds and fields are validated and stored minimally", () => {
   for (const kind of core.BOX_KINDS) ok(core.apply(root, { op: "setBox", id: "a", kind }));
 });
 
+test("sequence messages may cross other lifelines below their heads, but not their heads or other boxes", () => {
+  const { core, root } = fresh();
+  for (const [id, c] of [["la", 40], ["lb", 46], ["lc", 52]]) ok(core.apply(root, { op: "addBox", id, n: id, kind: "lifeline", col: c, row: 20, cw: 3, ch: 8 }));
+  ok(core.apply(root, { op: "addWire", from: "la", to: "lc", kind: "sync", label: "across", row: 23 }));
+  bad(core.apply(root, { op: "addWire", from: "la", to: "lc", kind: "sync", row: 20 }), /inside box "lb"/);   // through lb's head
+  ok(core.apply(root, { op: "addBox", id: "plain", n: "plain", col: 49, row: 25, cw: 2, ch: 1 }));
+  bad(core.apply(root, { op: "addWire", from: "la", to: "lc", kind: "sync", row: 25 }), /inside box "plain"/);
+});
+
+test("crc cards: kind crc keeps resp / collab lists; setBox changes or removes them", () => {
+  const { core, root } = fresh();
+  ok(core.apply(root, { op: "addBox", id: "card", n: "Stream", kind: "crc", resp: ["opens sockets", "reconnects"], collab: ["Listener"], col: 30, row: 30, cw: 9, ch: 3 }));
+  let b = core.query(root, { q: "box", id: "card" });
+  assert.equal(b.kind, "crc"); assert.deepEqual(plain(b.resp), ["opens sockets", "reconnects"]); assert.deepEqual(plain(b.collab), ["Listener"]);
+  ok(core.apply(root, { op: "setBox", id: "card", collab: ["Listener", "HttpClient (ext)"] }));
+  assert.deepEqual(plain(core.query(root, { q: "box", id: "card" }).collab), ["Listener", "HttpClient (ext)"]);
+  ok(core.apply(root, { op: "setBox", id: "card", resp: null }));
+  assert.ok(!("resp" in core.query(root, { q: "box", id: "card" })), "null removes the list");
+  bad(core.apply(root, { op: "setBox", id: "card", resp: "not a list" }), /list of strings/);
+});
+
 test("arrow tags: stored on addWire, changed / cleared by setWire, listed by the level query", () => {
   const { core, root } = fresh();
   ok(core.apply(root, { op: "addWire", from: "a", to: "c", tag: "calls" }));
@@ -323,7 +344,8 @@ test("row arrows (sequence messages) and self-messages are validated", () => {
   bad(core.apply(root, { op: "addWire", from: "c", to: "c" }), /needs row/);
   bad(core.apply(root, { op: "addWire", from: "u", to: "c", row: 12 }), /outside box rows/);
   bad(core.apply(root, { op: "addWire", from: "c", to: "c", row: 8 }), /outside box rows/);   // the loop returns on row 9
-  bad(core.apply(root, { op: "addWire", from: "u", to: "s", row: 3 }), /inside box "c"/);   // c is in the way
+  ok(core.apply(root, { op: "addWire", from: "u", to: "s", row: 6 }));   // across c's lifeline (see-through below its head)
+  bad(core.apply(root, { op: "addWire", from: "u", to: "s", row: 1 }), /inside box "c"/);   // c's head is in the way
   bad(core.apply(root, { op: "addWire", from: "u", to: "c", row: 3, path: [[4, 3]] }), /either path or row/);
   ok(core.apply(root, { op: "addBox", id: "below", col: 2, row: 12, cw: 2, ch: 1 }));
   bad(core.apply(root, { op: "addWire", from: "u", to: "below", row: 3 }), /overlap in columns/);
@@ -432,4 +454,41 @@ test("arrows travel across levels: stored at the common ancestor, kept when an e
   assert.equal(root.W.some(w => w.label === "cross"), false);
   ok(core.apply(root, { op: "reparentBox", id: "b/h1", parent: "", col: 1, row: 12 }));      // h1 leaves b → its arrow into b/h3 goes up to the root
   assert.deepEqual(plain(root.W.filter(w => w.label === "into").map(w => [w.from, w.to])), [["h1", "b/h3/w2"]]);
+});
+
+test("simplify: a box, everything it connects to (even in collapsed boxes), relative order kept, space squeezed out", () => {
+  const { core } = fresh();
+  const G = { cols: 100, rows: 100, cell: 64, gap: 5 };
+  const leaf = (col, row, extra = {}) => ({ n: "x", s: "", cls: "", col, row, cw: 3, ch: 2, ...extra });
+  const root = core.buildDiagram({ grid: G, boxes: {
+    a: { ...leaf(2, 2), n: "A", cw: 6, ch: 2, sub: { grid: G, boxes: { a1: leaf(1, 1), a2: leaf(1, 20) }, wires: [{ from: "a2", to: "a1" }], zones: [], desc: { a1: { d: "first" } }, flows: [] } },
+    b: { ...leaf(60, 40), n: "B", cw: 6, ch: 2, sub: { grid: G, boxes: { b1: leaf(1, 1), b2: leaf(1, 15) }, wires: [], zones: [], desc: {}, flows: [] } },
+    c: leaf(30, 90), d: leaf(80, 3),
+  }, wires: [{ from: "a/a1", to: "b/b1", label: "calls", tag: "calls", style: "blue", path: [[1, 1]] }, { from: "c", to: "d" }], zones: [], desc: {}, flows: [] });
+  const r = ok(core.query(root, { q: "simplify", id: "b/b1", expanded: [] }));   // nothing is expanded: a's parent is collapsed
+  assert.equal(r.neighbours, 1); assert.equal(r.arrows, 1);
+  const m = core.buildDiagram(r.root);
+  assert.deepEqual(plain(Object.keys(m.BOX).sort()), ["a", "b"], "only the parents of the connected boxes remain");
+  assert.deepEqual(plain(Object.keys(m.BOX.a.sub.BOX)), ["a1"], "a2 is not connected: left out");
+  assert.deepEqual(plain(Object.keys(m.BOX.b.sub.BOX)), ["b1"]);
+  assert.deepEqual(plain(m.W.map(w => [w.from, w.to, w.label, w.tag, w.style])), [["a/a1", "b/b1", "calls", "calls", "blue"]], "arrow copied (tag, label, style)");
+  assert.equal(m.W[0].path, undefined, "its path is dropped: it auto-routes");
+  assert.equal(m.BOX.a.sub.DESC.a1.d, "first", "details come along");
+  assert.deepEqual(plain(r.expanded.sort()), ["a", "b"]);
+  assert.ok(m.BOX.a.col < m.BOX.b.col && m.BOX.a.row < m.BOX.b.row, "a was left of and above b: still is");
+  const lay = ok(core.query(m, { q: "layout", all: true }));
+  assert.deepEqual(plain(lay.overlaps), []);
+  const orig = ok(core.query(root, { q: "layout", expanded: ["a", "b"] }));
+  assert.ok(lay.w < orig.w / 2 && lay.h < orig.h / 2, "brought together: " + lay.w + "x" + lay.h + " vs " + orig.w + "x" + orig.h);
+  // a shrunk box is just itself: its members' arrows are not its own, and it is not opened
+  const shrunk = ok(core.query(root, { q: "simplify", id: "a", expanded: [] }));
+  assert.equal(shrunk.neighbours, 0); assert.deepEqual(plain(shrunk.expanded), []);
+  assert.deepEqual(plain(Object.keys(core.buildDiagram(shrunk.root).BOX)), ["a"]); assert.equal(core.buildDiagram(shrunk.root).BOX.a.sub, undefined);
+  const opened = ok(core.query(root, { q: "simplify", id: "a", expanded: ["a"] }));   // open: it owns its inside arrows
+  assert.equal(opened.neighbours, 2, "its member a1 and b1"); assert.deepEqual(plain(opened.expanded.sort()), ["a", "b"]);
+  // a focus with no arrows is just itself; internal arrows of a container are not "neighbours"
+  assert.equal(ok(core.query(root, { q: "simplify", id: "a/a2" })).neighbours, 1);
+  assert.deepEqual(plain(Object.keys(core.buildDiagram(ok(core.query(root, { q: "simplify", id: "c" })).root).BOX).sort()), ["c", "d"]);
+  bad(core.query(root, { q: "simplify", id: "zzz" }), /no box "zzz"/);
+  bad(core.apply(root, { op: "simplify", id: "a" }), /view command/);
 });

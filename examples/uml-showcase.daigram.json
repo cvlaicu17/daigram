@@ -110,7 +110,19 @@
       },
       "ui": {"n":"UI","s":"","cls":"","col":27,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},
       "c2": {"n":"C2","s":"","cls":"blue","col":33,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},
-      "sensor": {"n":"Sensor","s":"","cls":"","col":40,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[3,5]]}
+      "sensor": {"n":"Sensor","s":"","cls":"","col":40,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[3,5]]},
+      "crc": {
+        "n": "Canvas",
+        "s": "CRC card",
+        "cls": "",
+        "col": 19,
+        "row": 5,
+        "cw": 5,
+        "ch": 3,
+        "kind": "crc",
+        "resp": ["paints the shapes","keeps the size"],
+        "collab": ["Shape, Drawable",""]
+      }
     },
     "wires": [
       {"from":"circle","to":"shape","kind":"generalization"},
