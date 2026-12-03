@@ -2,7 +2,7 @@
   "daigram": 1,
   "title": "UML showcase",
   "root": {
-    "grid": {"cols":45,"rows":36,"cell":64,"gap":5},
+    "grid": {"cols":45,"rows":40,"cell":64,"gap":5},
     "boxes": {
       "shape": {
         "n": "Shape",
@@ -122,6 +122,17 @@
         "kind": "crc",
         "resp": ["paints the shapes","keeps the size"],
         "collab": ["Shape, Drawable",""]
+      },
+      "svc": {
+        "n": "Service",
+        "s": "list box",
+        "cls": "",
+        "col": 0,
+        "row": 37,
+        "cw": 5,
+        "ch": 3,
+        "kind": "list",
+        "items": ["start()","stop()","status()"]
       }
     },
     "wires": [

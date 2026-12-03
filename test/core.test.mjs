@@ -492,3 +492,16 @@ test("simplify: a box, everything it connects to (even in collapsed boxes), rela
   bad(core.query(root, { q: "simplify", id: "zzz" }), /no box "zzz"/);
   bad(core.apply(root, { op: "simplify", id: "a" }), /view command/);
 });
+
+test("list boxes: items are a list of names; setDesc item gives one item its own details", () => {
+  const { core, root } = fresh();
+  ok(core.apply(root, { op: "addBox", id: "svc", n: "Service", kind: "list", items: ["start()", "stop()"], col: 30, row: 30, cw: 5, ch: 3 }));
+  assert.deepEqual(plain(core.query(root, { q: "box", id: "svc" }).items), ["start()", "stop()"]);
+  ok(core.apply(root, { op: "setDesc", id: "svc", d: "the box" }));
+  ok(core.apply(root, { op: "setDesc", id: "svc", item: 1, d: "stops it", pts: ["closes sockets"] }));
+  const desc = plain(root.DESC.svc); assert.equal(desc.d, "the box"); assert.deepEqual(desc.items, { 1: { d: "stops it", pts: ["closes sockets"] } });
+  bad(core.apply(root, { op: "setDesc", id: "svc", item: 5, d: "x" }), /no item 5/);
+  ok(core.apply(root, { op: "setDesc", id: "svc", item: 1, d: null, pts: null }));
+  assert.ok(!("items" in plain(root.DESC.svc)), "an emptied item leaves no trace");
+  bad(core.apply(root, { op: "setBox", id: "svc", items: "nope" }), /list of strings/);
+});

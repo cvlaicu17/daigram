@@ -281,6 +281,25 @@ test("crc card: two columns while collapsed, its sub-canvas when expanded", opts
   await p8.close();
 });
 
+test("list box: items are left-aligned lines; clicking one shows that item's details, not the box's", opts, async () => {
+  const p = await openPage(chrome, `http://127.0.0.1:${srv.port}/t.html`);
+  await p.waitFor(`window.daigram`);
+  const res = await p.eval(`JSON.stringify(daigram.dispatch({op:"addBox",id:"svc",n:"Service",kind:"list",items:["start()","stop()"],col:52,row:2,cw:6,ch:3}))`); assert.match(res, /"ok":true/, res);
+  await p.eval(`daigram.dispatch({op:"setDesc",id:"svc",d:"BOXDESC"}); daigram.dispatch({op:"setDesc",id:"svc",item:1,d:"STOPDESC"})`);
+  const r = await p.eval(`(()=>{const e=document.getElementById("box-svc"), its=[...e.querySelectorAll(".it")]; return {cls:e.className, items:its.map(x=>x.textContent),
+    align:getComputedStyle(its[0]).textAlign, left:its[0].getBoundingClientRect().left-e.getBoundingClientRect().left}})()`);
+  assert.match(r.cls, /k-list/); assert.deepEqual(r.items, ["start()", "stop()"]);
+  assert.ok(r.left < 30, "items sit at the left edge, indented a little");
+  await p.eval(`document.querySelectorAll("#box-svc .it")[1].click()`);
+  const d = await p.eval(`({title:document.getElementById("d-title").textContent, lead:document.getElementById("d-lead").textContent, body:document.getElementById("d-body").textContent,
+    on:[...document.querySelectorAll("#box-svc .it")].map(x=>x.classList.contains("on"))})`);
+  assert.equal(d.title, "stop()"); assert.equal(d.lead, "Service"); assert.match(d.body, /STOPDESC/); assert.deepEqual(d.on, [false, true]);
+  await p.eval(`document.getElementById("box-svc").click()`);
+  const b = await p.eval(`({title:document.getElementById("d-title").textContent, body:document.getElementById("d-body").textContent})`);
+  assert.equal(b.title, "Service"); assert.match(b.body, /BOXDESC/);
+  await p.close();
+});
+
 test("sequence messages run straight across the lifelines between their ends", opts, async () => {
   const p9 = await openPage(chrome, `http://127.0.0.1:${srv.port}/t.html`);
   await p9.waitFor(`window.daigram`);
@@ -308,7 +327,7 @@ test("the UML showcase renders every shape, marker and zone kind", opts, async (
     const used=[...document.querySelectorAll("path.wire")].flatMap(e=>[e.getAttribute("marker-end"),e.getAttribute("marker-start")]).filter(Boolean);
     return { warn:document.querySelectorAll("path.wire.warn").length,
       decoFilled:[...document.querySelectorAll("svg.deco")].filter(s=>s.innerHTML.trim()).length,
-      needDeco:kinds.filter(k=>!["box","class","interface","enum","datatype","object","state","action","crc"].includes(k)).length,
+      needDeco:kinds.filter(k=>!["box","class","interface","enum","datatype","object","state","action","crc","list"].includes(k)).length,
       shaped:document.querySelectorAll(".box.shaped").length,
       markersMissing:used.filter(u=>!document.querySelector(u.slice(4,-1))).length,
       dashed:document.querySelectorAll("path.wire.dashed").length,

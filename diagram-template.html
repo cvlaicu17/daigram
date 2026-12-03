@@ -126,6 +126,12 @@
   .box.k-crc .crc>.r:not(:empty)::before,.box.k-crc .crc>.c>div::before{content:"• ";color:#9aa7b4}
   .box.k-crc .hd{padding:3px 8px 2px} .box.k-crc .hd .s{font-size:9px}
   .box.container>.crc{display:none}
+  /* list box (kind list): title, then one left-aligned line per item; clicking a line shows that item's details */
+  .box.k-list{justify-content:flex-start;align-items:stretch;padding:0} .box.k-list .hd{padding:3px 8px 2px} .box.k-list .hd .s{font-size:9px}
+  .box.k-list .items{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;text-align:left;border:0 solid;border-top-width:1.2px;border-color:inherit;position:relative;z-index:1;padding:2px 0}
+  .box.k-list .it{padding:1px 8px 1px 14px;font:10.5px/1.3 ui-monospace,Menlo,monospace;color:#dbe6f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-left:2px solid transparent}
+  .box.k-list .it:hover{background:#ffffff14} .box.k-list .it.on{background:#ffffff26;border-left-color:#7cc4ff;color:#fff}
+  .box.container>.items{display:none}
 
   /* resize levers (edit + select) */
   .lever{position:absolute;z-index:6;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
@@ -315,7 +321,7 @@ const BOX_CLS=["blue","red","db","multi","violet","yellow"], WIRE_STYLES=["blue"
 /* ---- UML: box kinds (shapes), arrow kinds (presets of line + end markers), markers ---- */
 const BOX_KINDS=["box","class","interface","enum","datatype","object","component","artifact","package","node","note","actor","usecase",
   "state","action","initial","final","flowfinal","terminate","choice","junction","history","fork","send","accept","time",
-  "port","provided","required","lifeline","crc"];
+  "port","provided","required","lifeline","crc","list"];
 const MARKERS=["none","arrow","open","triangle","diamond","fdiamond","circle","plus","cross"], LINES=["solid","dashed","dotted"];
 // head = marker at `to`, tail = marker at `from` (aggregation/composition: from = the whole, to = the part)
 const WIRE_KINDS={
@@ -385,12 +391,12 @@ function addBoxClasses(names){ for(const n of names)if(/^[A-Za-z][\w-]*$/.test(n
         effect:true = has an outside side effect (download, reload…) and is skipped on replay. ---- */
 const COMMANDS={
   addBox:{doc:"Add a box. Returns {fid}. parent = the box whose sub-canvas receives it (created if missing); omit for the root. id defaults to n0, n1, …",
-    args:{parent:"parent",id:"id",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"str",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",abstract:"bool",acts:"spans",code:"str",
+    args:{parent:"parent",id:"id",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"str",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",items:"texts",abstract:"bool",acts:"spans",code:"str",
           col:"nat!",row:"nat!",cw:"pos!",ch:"pos!"}},
   moveBox:{doc:"Move a box within its level (new top-left cell).",args:{id:"fid!",col:"nat!",row:"nat!"}},
   resizeBox:{doc:"Set a box's whole cell rectangle within its level.",args:{id:"fid!",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!"}},
-  setBox:{doc:"Change a box's props: title n, subtitle s, classes cls, UML kind (shape), stereotype, attrs / ops (class compartments; state activities; enum literals; object slots), resp / collab (kind crc: a CRC card, shown while the box is collapsed; collab[i] = the collaborators of resp[i], comma-separated, \"\" for none), abstract, acts (lifeline activation bars), code listing. null removes.",
-    args:{id:"fid!",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"text",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",abstract:"bool",acts:"spans",code:"text"}},
+  setBox:{doc:"Change a box's props: title n, subtitle s, classes cls, UML kind (shape), stereotype, attrs / ops (class compartments; state activities; enum literals; object slots), resp / collab (kind crc: a CRC card, shown while the box is collapsed; collab[i] = the collaborators of resp[i], comma-separated, \"\" for none), items (kind list: a list box, one clickable line per item, e.g. a class's methods; each item has its own details, see setDesc item), abstract, acts (lifeline activation bars), code listing. null removes.",
+    args:{id:"fid!",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"text",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",items:"texts",abstract:"bool",acts:"spans",code:"text"}},
   deleteBox:{doc:"Delete a box, its sub-canvas, and every wire touching it.",args:{id:"fid!"}},
   reparentBox:{doc:"Move a box (with its subtree) into another level at (col,row). Arrows attached to it are kept: re-attached to its new path and stored at the level that now joins their two ends (an explicit path/row, being level-local, is dropped → auto-routed). Returns {fid}.",
     args:{id:"fid!",parent:"parent!",col:"nat!",row:"nat!"}},
@@ -407,7 +413,7 @@ const COMMANDS={
   addZone:{doc:"Add a grouping rectangle to a level. Returns {index}.",args:{parent:"parent",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!",label:"str",kind:"zoneKind",dividers:"dividers"}},
   setZone:{doc:"Change a zone (by index within its level).",args:{parent:"parent",index:"nat!",col:"nat",row:"nat",cw:"pos",ch:"pos",label:"str",kind:"zoneKind",dividers:"dividers"}},
   deleteZone:{doc:"Delete a zone (by index within its level).",args:{parent:"parent",index:"nat!"}},
-  setDesc:{doc:"Set details-pane text for a box (cat, d, pts, eg, code); null removes a field.",args:{id:"fid!",cat:"text",d:"text",pts:"texts",eg:"text",code:"text"}},
+  setDesc:{doc:"Set details-pane text for a box (cat, d, pts, eg, code); null removes a field. With item (0-based index into a list box's items) it sets that item's own details instead.",args:{id:"fid!",item:"nat",cat:"text",d:"text",pts:"texts",eg:"text",code:"text"}},
   addFlow:{doc:"Add a named flow highlight (nodes = box paths).",args:{label:"str!",nodes:"fids!"}},
   deleteFlow:{doc:"Delete a flow by label.",args:{label:"str!"}},
   growGrid:{doc:"Grow a level's grid; left/top also shift its content right/down.",args:{parent:"parent",right:"nat",bottom:"nat",left:"nat",top:"nat"}},
@@ -420,7 +426,7 @@ const COMMANDS={
   collapseAll:{view:true,doc:"Collapse everything.",args:{}},
   setMode:{view:true,doc:"Enter / leave edit mode.",args:{edit:"bool!"}},
   setTool:{view:true,doc:"Pick the edit tool.",args:{tool:"tool!"}},
-  select:{view:true,doc:"Pin a visible box (details pane + highlight); null clears.",args:{id:"fidOrNull!"}},
+  select:{view:true,doc:"Pin a visible box (details pane + highlight); null clears. item (0-based) pins one line of a list box: the details pane then shows that item.",args:{id:"fidOrNull!",item:"nat"}},
   showTag:{view:true,doc:"Show or hide every arrow carrying this tag (view only, not saved in the model). Untagged arrows are always shown.",args:{tag:"str!",on:"bool!"}},
   simplify:{view:true,doc:"Open a window with a simplified copy: this box (a shrunk box stays a plain box; an expanded one brings its inside arrows) and everything an arrow connects it to (any depth, even inside collapsed boxes), brought together, relative positions kept, arrows auto-routed. Closable; opens once per box.",args:{id:"fid!"}},
   closeSimplify:{view:true,doc:"Close the simplified window of a box (id), or all of them (no id).",args:{id:"fid"}},
@@ -548,7 +554,7 @@ function findWire(root,from,to,nth){ nth=nth||0;
   fail("no wire "+from+" -> "+to+(nth?" #"+nth:"")); }
 // Optional fields: "", null and false remove the field (the model stays minimal and backward compatible).
 const WIRE_PROPS=["kind","tag","label","fromLabel","toLabel","style","line","head","tail","path","row","fromSide","toSide"];
-const BOX_PROPS=["kind","stereo","attrs","ops","resp","collab","abstract","acts","code","ecw","ech"];   // ecw/ech: expanded drawing area (setOpenSize)
+const BOX_PROPS=["kind","stereo","attrs","ops","resp","collab","items","abstract","acts","code","ecw","ech"];   // ecw/ech: expanded drawing area (setOpenSize)
 const OPEN_DEFAULT=[8,5];
 const copyVal=v=>Array.isArray(v)?JSON.parse(JSON.stringify(v)):v;
 function setProps(o,c,keys){ for(const k of keys)if(c[k]!==undefined){ const v=c[k];
@@ -625,9 +631,13 @@ const OPS={
     for(const k of ["col","row","cw","ch","label","kind"])if(c[k]!==undefined)z[k]=c[k];
     if(c.dividers!==undefined){ if(c.dividers)z.dividers=copyVal(c.dividers); else delete z.dividers; } fitGrid(D,z); },
   deleteZone(root,c){ const D=needLevel(root,c.parent); needZone(D,c.index); D.ZONES.splice(c.index,1); },
-  setDesc(root,c){ needBox(root,c.id); const p=parentOf(root,c.id), D=normDiag(p.diag,root.GRID), d=Object.assign({},D.DESC[p.id]);
+  setDesc(root,c){ const b=needBox(root,c.id); const p=parentOf(root,c.id), D=normDiag(p.diag,root.GRID), top=Object.assign({},D.DESC[p.id]);
+    // an item's details live inside the box's own desc (top.items[index]), so they move / vanish with the box
+    let d=top; if(c.item!==undefined){ if(!b.items||c.item>=b.items.length)fail('"'+c.id+'" has no item '+c.item); d=Object.assign({},(top.items||{})[c.item]); }
     for(const k of ["cat","d","pts","eg","code"])if(c[k]!==undefined){ if(c[k]===null)delete d[k]; else d[k]=Array.isArray(c[k])?c[k].slice():c[k]; }
-    if(Object.keys(d).length)D.DESC[p.id]=d; else delete D.DESC[p.id]; },
+    if(c.item!==undefined){ const its=Object.assign({},top.items); if(Object.keys(d).length)its[c.item]=d; else delete its[c.item];
+      if(Object.keys(its).length)top.items=its; else delete top.items; }
+    if(Object.keys(top).length)D.DESC[p.id]=top; else delete D.DESC[p.id]; },
   addFlow(root,c){ if(root.FLOWS.some(f=>f.label===c.label))fail('a flow "'+c.label+'" already exists');
     for(const n of c.nodes)needBox(root,n); root.FLOWS.push({label:c.label,nodes:c.nodes.slice()}); },
   deleteFlow(root,c){ const i=root.FLOWS.findIndex(f=>f.label===c.label); if(i<0)fail('no flow "'+c.label+'"'); root.FLOWS.splice(i,1); },
@@ -1030,6 +1040,7 @@ function ensureInner(el,b){ const k=kindOf(b), key=k+"|"+(b.code?1:0); if(el._ke
   let html=k==="box"?`<div class="n"></div><div class="s"></div>`
     :CLASSLIKE.has(k)?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="cp at"></div><div class="cp op"></div>`
     :k==="crc"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="crc"></div>`
+    :k==="list"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="items"></div>`
     :k==="state"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="cp at"></div>`
     :`<div class="st"></div><div class="n"></div><div class="s"></div>`;
   if(b.code)html+=`<pre class="codepre"></pre>`;
@@ -1044,16 +1055,20 @@ function fillCrc(c,resp,collab){ c.textContent="";
   if(!n){ add("r","—"); add("c"); return; }
   for(let i=0;i<n;i++){ add("r",resp[i]||""); const cell=add("c");
     for(const name of String(collab[i]||"").split(/,\s*/).filter(Boolean)){ const d=document.createElement("div"); d.textContent=name; cell.appendChild(d); } } }
+// A list box: one line per item (data-i = its index, which is what select / setDesc item address).
+function fillList(c,items){ c.textContent="";
+  items.forEach((t,i)=>{ const d=document.createElement("div"); d.className="it"; d.dataset.i=i; d.textContent=t; d.title=t; c.appendChild(d); }); }
 let kindColors=new Map();   // "cls|container" -> [fill, stroke] read from the box CSS (works for a page's own classes too)
 function fillBox(el,b,R){ const k=kindOf(b);
   ensureInner(el,b);
   for(const c of [...el.classList])if(c.indexOf("k-")===0&&c!=="k-"+k)el.classList.remove(c);
-  el.classList.add("k-"+k); el.classList.toggle("uml",CLASSLIKE.has(k)||k==="crc"); el.classList.toggle("pseudo",PSEUDO.has(k)); el.classList.toggle("abstract",!!b.abstract);
+  el.classList.add("k-"+k); el.classList.toggle("uml",CLASSLIKE.has(k)||k==="crc"||k==="list"); el.classList.toggle("pseudo",PSEUDO.has(k)); el.classList.toggle("abstract",!!b.abstract);
   el.querySelector(".n").textContent=b.n; el.querySelector(".s").textContent=b.s||"";
   const st=el.querySelector(".st"); if(st){ const t=stereoText(b); st.textContent=t; st.style.display=t?"":"none"; }
   const comp=(sel,list,always)=>{ const c=el.querySelector(sel); if(!c)return; const has=list&&list.length;
     c.textContent=has?list.join("\n"):""; c.className="cp "+sel.slice(4)+(has?"":(always?" empty":" none")); };
   comp(".cp.at",b.attrs,k==="class"); comp(".cp.op",b.ops,k==="class");
+  if(k==="list")fillList(el.querySelector(".items"),b.items||[]);
   if(k==="crc")fillCrc(el.querySelector(".crc"),b.resp||[],b.collab||[]);
   const pre=el.querySelector(".codepre"); if(pre)pre.textContent=b.code||"";
   if(k==="lifeline")el.style.setProperty("--hh",Math.min(R.h,GRID.cell-GRID.gap)+"px");
@@ -1308,8 +1323,8 @@ function layoutBoxes(){
 /* ---- details pane + hover/highlight (preserved from the pixel engine) ---- */
 const dEl={tag:document.getElementById("d-tag"),title:document.getElementById("d-title"),lead:document.getElementById("d-lead"),body:document.getElementById("d-body")};
 function catClass(id){const c=(BOX[id].cls||"");return c.indexOf("blue")>=0?"blue":(c.indexOf("red")>=0?"red":"");}
-function select(id){
-  const b=BOX[id],info=DESC[id]||{};
+function select(id,item){
+  const b=BOX[id],box=DESC[id]||{}, it=item!==undefined&&item!==null&&b.items&&item<b.items.length, info=it?((box.items||{})[item]||{}):box;
   // A box "owns" the arrows of everything inside it (an expanded box's children, by fid prefix): arrows
   // crossing its border are its connections (hot), arrows wholly inside it stay as they are (never dimmed).
   const mine=f=>f===id||f.indexOf(id+"/")===0, adj=new Set();
@@ -1324,14 +1339,15 @@ function select(id){
   wireNodes.forEach(w=>{const a=mine(w.from),b2=mine(w.to), isN=a!==b2, dw=!editMode&&!a&&!b2;
     w.path.classList.toggle("hot",isN);w.path.classList.toggle("dimw",dw);
     w.texts.forEach(t=>{ if(!t.classList.contains("bg"))t.classList.toggle("hot",isN); t.classList.toggle("dimw",dw); });});
-  dEl.tag.className="dtag "+catClass(id); dEl.tag.textContent=info.cat||"Block";
-  dEl.title.textContent=b.n; dEl.lead.textContent=b.s||""; dEl.lead.classList.remove("empty");
+  dEl.tag.className="dtag "+catClass(id); dEl.tag.textContent=info.cat||(it?"Item":"Block");
+  const els=boxEls[id]; if(els)els.querySelectorAll(".it").forEach(x=>x.classList.toggle("on",it&&+x.dataset.i===item));
+  dEl.title.textContent=it?b.items[item]:b.n; dEl.lead.textContent=it?b.n:(b.s||""); dEl.lead.classList.remove("empty");
   let html="";
   if(info.d)html+=`<p>${info.d}</p>`;
   if(info.pts&&info.pts.length)html+=`<h4>What it does</h4><ul>${info.pts.map(p=>`<li>${p}</li>`).join("")}</ul>`;
   if(info.eg)html+=`<div class="eg"><b>Example.</b> ${info.eg}</div>`;
   if(info.code)html+=`<pre style="white-space:pre;overflow-x:auto;background:#0b1622;border:1px solid #1d3a52;border-radius:6px;padding:8px 10px;margin:8px 0 0;font:11px/1.5 ui-monospace,Menlo,monospace;color:#cfe2f5">${info.code}</pre>`;
-  dEl.body.innerHTML=html||(b.s||"");
+  dEl.body.innerHTML=html||(it?"":(b.s||""));
   fillEditFields(id);
 }
 function reset(){
@@ -1341,10 +1357,10 @@ function reset(){
   dEl.lead.textContent="Click any block to see its details."; dEl.lead.classList.add("empty"); dEl.body.textContent="";
   clearLevers();
 }
-let pinned=null,pinnedFlow=null;
-function pin(id){pinnedFlow=null;pinned=id;select(id);for(const bid in boxEls)boxEls[bid].classList.toggle("pinned",bid===id);}
+let pinned=null,pinnedFlow=null,pinnedItem=null;
+function pin(id,item){pinnedFlow=null;pinned=id;pinnedItem=item===undefined?null:item;select(id,pinnedItem===null?undefined:pinnedItem);for(const bid in boxEls)boxEls[bid].classList.toggle("pinned",bid===id);}
 // Edit-mode selection: pin + orange ring + resize levers.
-function selectEdit(id){ selBox=id; pin(id); for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
+function selectEdit(id,item){ selBox=id; pin(id,item); for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
 
 /* ============================ EDIT MODE ============================ */
 let editMode=false, tool="select", selBox=null;
@@ -1512,15 +1528,15 @@ function attachBoxHandlers(el,id){
       startMove(e,id);}
   });
   el.addEventListener("pointerenter",()=>{if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id);});
-  el.addEventListener("pointerover",e=>{ const t=e.target.closest&&e.target.closest(".it"); if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id,t?+t.dataset.i:undefined); });
   el.addEventListener("pointerover",e=>{ const t=e.target.closest&&e.target.closest(".it"); if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id,t?+t.dataset.i:undefined); });   // a pinned selection OR an active flow is sticky — hover won't steal it
   el.addEventListener("click",e=>{e.stopPropagation();if(moved){moved=false;return;}
-    if(!editMode){dispatch({op:"select",id},{src:"ui"});return;}
+    const itEl=e.target.closest&&e.target.closest(".it"), item=itEl?+itEl.dataset.i:undefined, selCmd=item===undefined?{op:"select",id}:{op:"select",id,item};
+    if(!editMode){dispatch(selCmd,{src:"ui"});return;}
     if(tool!=="select")return;
     const now=Date.now();                              // manual double-tap → inline text edit (touch + mouse)
     if(lastTap.id===id&&now-lastTap.t<350){lastTap={id:null,t:0};startTextEdit(id);return;}
     lastTap={id,t:now};
-    if(selBox!==id)dispatch({op:"select",id},{src:"ui"});});
+    if(selBox!==id||(item!==undefined&&item!==pinnedItem))dispatch(selCmd,{src:"ui"});});
 }
 /* -- inline title editing (double-tap a box) -- */
 let editingText=null;
@@ -1675,7 +1691,7 @@ document.getElementById("ef-cls").addEventListener("change",e=>{if(selBox){setBo
 
 /* ---- global interactions ---- */
 bindStart(stage,e=>{const t=e.target;if(t&&t.closest&&(t.closest(".box")||t.closest(".lever")))return;stageDown(e);});
-stage.addEventListener("mouseleave",()=>{if(dragging)return;if(pinnedFlow)applyFlow(pinnedFlow);else if(pinned)pin(pinned);else reset();});
+stage.addEventListener("mouseleave",()=>{if(dragging)return;if(pinnedFlow)applyFlow(pinnedFlow);else if(pinned)pin(pinned,pinnedItem);else reset();});
 document.getElementById("detail").addEventListener("click",e=>e.stopPropagation());
 document.body.addEventListener("click",()=>{if(moved){moved=false;return;}if(editMode)return;
   if(pinned||pinnedFlow)dispatch({op:"select",id:null},{src:"ui"}); else reset();});
@@ -1803,9 +1819,9 @@ const VIEW={
   collapseAll(){ collapseAll(); },
   setMode(c){ if(c.edit!==editMode)setMode(c.edit); if(!editMode)reset(); },
   setTool(c){ setTool(c.tool); },
-  select(c){ if(c.id===null){ pinned=null; pinnedFlow=null; selBox=null; reset(); return; }
+  select(c){ if(c.id===null){ pinned=null; pinnedItem=null; pinnedFlow=null; selBox=null; reset(); return; }
     if(!BOX[c.id])return vfail('select: box "'+c.id+'" is not visible (expand its parent first)');
-    if(editMode&&tool==="select")selectEdit(c.id); else pin(c.id); },
+    if(editMode&&tool==="select")selectEdit(c.id,c.item); else pin(c.id,c.item); },
   showTag(c){ if(c.on)HIDDEN_TAGS.delete(c.tag); else HIDDEN_TAGS.add(c.tag); renderKeepView(); rebuildTagBar(); },
   simplify(c){ if(!rootBoxByFid(c.id))return vfail('simplify: no box "'+c.id+'"');
     const r=DaigramCore.query(ROOT,{q:"simplify",id:c.id,expanded:[...EXPANDED]}); if(!r.ok)return r;

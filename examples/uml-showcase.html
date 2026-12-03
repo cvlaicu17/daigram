@@ -126,6 +126,12 @@
   .box.k-crc .crc>.r:not(:empty)::before,.box.k-crc .crc>.c>div::before{content:"• ";color:#9aa7b4}
   .box.k-crc .hd{padding:3px 8px 2px} .box.k-crc .hd .s{font-size:9px}
   .box.container>.crc{display:none}
+  /* list box (kind list): title, then one left-aligned line per item; clicking a line shows that item's details */
+  .box.k-list{justify-content:flex-start;align-items:stretch;padding:0} .box.k-list .hd{padding:3px 8px 2px} .box.k-list .hd .s{font-size:9px}
+  .box.k-list .items{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;text-align:left;border:0 solid;border-top-width:1.2px;border-color:inherit;position:relative;z-index:1;padding:2px 0}
+  .box.k-list .it{padding:1px 8px 1px 14px;font:10.5px/1.3 ui-monospace,Menlo,monospace;color:#dbe6f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-left:2px solid transparent}
+  .box.k-list .it:hover{background:#ffffff14} .box.k-list .it.on{background:#ffffff26;border-left-color:#7cc4ff;color:#fff}
+  .box.container>.items{display:none}
 
   /* resize levers (edit + select) */
   .lever{position:absolute;z-index:6;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
@@ -314,7 +320,7 @@ const BOX_CLS=["blue","red","db","multi","violet","yellow"], WIRE_STYLES=["blue"
 /* ---- UML: box kinds (shapes), arrow kinds (presets of line + end markers), markers ---- */
 const BOX_KINDS=["box","class","interface","enum","datatype","object","component","artifact","package","node","note","actor","usecase",
   "state","action","initial","final","flowfinal","terminate","choice","junction","history","fork","send","accept","time",
-  "port","provided","required","lifeline","crc"];
+  "port","provided","required","lifeline","crc","list"];
 const MARKERS=["none","arrow","open","triangle","diamond","fdiamond","circle","plus","cross"], LINES=["solid","dashed","dotted"];
 // head = marker at `to`, tail = marker at `from` (aggregation/composition: from = the whole, to = the part)
 const WIRE_KINDS={
@@ -384,12 +390,12 @@ function addBoxClasses(names){ for(const n of names)if(/^[A-Za-z][\w-]*$/.test(n
         effect:true = has an outside side effect (download, reload…) and is skipped on replay. ---- */
 const COMMANDS={
   addBox:{doc:"Add a box. Returns {fid}. parent = the box whose sub-canvas receives it (created if missing); omit for the root. id defaults to n0, n1, …",
-    args:{parent:"parent",id:"id",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"str",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",abstract:"bool",acts:"spans",code:"str",
+    args:{parent:"parent",id:"id",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"str",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",items:"texts",abstract:"bool",acts:"spans",code:"str",
           col:"nat!",row:"nat!",cw:"pos!",ch:"pos!"}},
   moveBox:{doc:"Move a box within its level (new top-left cell).",args:{id:"fid!",col:"nat!",row:"nat!"}},
   resizeBox:{doc:"Set a box's whole cell rectangle within its level.",args:{id:"fid!",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!"}},
-  setBox:{doc:"Change a box's props: title n, subtitle s, classes cls, UML kind (shape), stereotype, attrs / ops (class compartments; state activities; enum literals; object slots), resp / collab (kind crc: a CRC card, shown while the box is collapsed; collab[i] = the collaborators of resp[i], comma-separated, \"\" for none), abstract, acts (lifeline activation bars), code listing. null removes.",
-    args:{id:"fid!",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"text",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",abstract:"bool",acts:"spans",code:"text"}},
+  setBox:{doc:"Change a box's props: title n, subtitle s, classes cls, UML kind (shape), stereotype, attrs / ops (class compartments; state activities; enum literals; object slots), resp / collab (kind crc: a CRC card, shown while the box is collapsed; collab[i] = the collaborators of resp[i], comma-separated, \"\" for none), items (kind list: a list box, one clickable line per item, e.g. a class's methods; each item has its own details, see setDesc item), abstract, acts (lifeline activation bars), code listing. null removes.",
+    args:{id:"fid!",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"text",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",items:"texts",abstract:"bool",acts:"spans",code:"text"}},
   deleteBox:{doc:"Delete a box, its sub-canvas, and every wire touching it.",args:{id:"fid!"}},
   reparentBox:{doc:"Move a box (with its subtree) into another level at (col,row). Arrows attached to it are kept: re-attached to its new path and stored at the level that now joins their two ends (an explicit path/row, being level-local, is dropped → auto-routed). Returns {fid}.",
     args:{id:"fid!",parent:"parent!",col:"nat!",row:"nat!"}},
@@ -406,7 +412,7 @@ const COMMANDS={
   addZone:{doc:"Add a grouping rectangle to a level. Returns {index}.",args:{parent:"parent",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!",label:"str",kind:"zoneKind",dividers:"dividers"}},
   setZone:{doc:"Change a zone (by index within its level).",args:{parent:"parent",index:"nat!",col:"nat",row:"nat",cw:"pos",ch:"pos",label:"str",kind:"zoneKind",dividers:"dividers"}},
   deleteZone:{doc:"Delete a zone (by index within its level).",args:{parent:"parent",index:"nat!"}},
-  setDesc:{doc:"Set details-pane text for a box (cat, d, pts, eg, code); null removes a field.",args:{id:"fid!",cat:"text",d:"text",pts:"texts",eg:"text",code:"text"}},
+  setDesc:{doc:"Set details-pane text for a box (cat, d, pts, eg, code); null removes a field. With item (0-based index into a list box's items) it sets that item's own details instead.",args:{id:"fid!",item:"nat",cat:"text",d:"text",pts:"texts",eg:"text",code:"text"}},
   addFlow:{doc:"Add a named flow highlight (nodes = box paths).",args:{label:"str!",nodes:"fids!"}},
   deleteFlow:{doc:"Delete a flow by label.",args:{label:"str!"}},
   growGrid:{doc:"Grow a level's grid; left/top also shift its content right/down.",args:{parent:"parent",right:"nat",bottom:"nat",left:"nat",top:"nat"}},
@@ -419,7 +425,7 @@ const COMMANDS={
   collapseAll:{view:true,doc:"Collapse everything.",args:{}},
   setMode:{view:true,doc:"Enter / leave edit mode.",args:{edit:"bool!"}},
   setTool:{view:true,doc:"Pick the edit tool.",args:{tool:"tool!"}},
-  select:{view:true,doc:"Pin a visible box (details pane + highlight); null clears.",args:{id:"fidOrNull!"}},
+  select:{view:true,doc:"Pin a visible box (details pane + highlight); null clears. item (0-based) pins one line of a list box: the details pane then shows that item.",args:{id:"fidOrNull!",item:"nat"}},
   showTag:{view:true,doc:"Show or hide every arrow carrying this tag (view only, not saved in the model). Untagged arrows are always shown.",args:{tag:"str!",on:"bool!"}},
   simplify:{view:true,doc:"Open a window with a simplified copy: this box (a shrunk box stays a plain box; an expanded one brings its inside arrows) and everything an arrow connects it to (any depth, even inside collapsed boxes), brought together, relative positions kept, arrows auto-routed. Closable; opens once per box.",args:{id:"fid!"}},
   closeSimplify:{view:true,doc:"Close the simplified window of a box (id), or all of them (no id).",args:{id:"fid"}},
@@ -547,7 +553,7 @@ function findWire(root,from,to,nth){ nth=nth||0;
   fail("no wire "+from+" -> "+to+(nth?" #"+nth:"")); }
 // Optional fields: "", null and false remove the field (the model stays minimal and backward compatible).
 const WIRE_PROPS=["kind","tag","label","fromLabel","toLabel","style","line","head","tail","path","row","fromSide","toSide"];
-const BOX_PROPS=["kind","stereo","attrs","ops","resp","collab","abstract","acts","code","ecw","ech"];   // ecw/ech: expanded drawing area (setOpenSize)
+const BOX_PROPS=["kind","stereo","attrs","ops","resp","collab","items","abstract","acts","code","ecw","ech"];   // ecw/ech: expanded drawing area (setOpenSize)
 const OPEN_DEFAULT=[8,5];
 const copyVal=v=>Array.isArray(v)?JSON.parse(JSON.stringify(v)):v;
 function setProps(o,c,keys){ for(const k of keys)if(c[k]!==undefined){ const v=c[k];
@@ -624,9 +630,13 @@ const OPS={
     for(const k of ["col","row","cw","ch","label","kind"])if(c[k]!==undefined)z[k]=c[k];
     if(c.dividers!==undefined){ if(c.dividers)z.dividers=copyVal(c.dividers); else delete z.dividers; } fitGrid(D,z); },
   deleteZone(root,c){ const D=needLevel(root,c.parent); needZone(D,c.index); D.ZONES.splice(c.index,1); },
-  setDesc(root,c){ needBox(root,c.id); const p=parentOf(root,c.id), D=normDiag(p.diag,root.GRID), d=Object.assign({},D.DESC[p.id]);
+  setDesc(root,c){ const b=needBox(root,c.id); const p=parentOf(root,c.id), D=normDiag(p.diag,root.GRID), top=Object.assign({},D.DESC[p.id]);
+    // an item's details live inside the box's own desc (top.items[index]), so they move / vanish with the box
+    let d=top; if(c.item!==undefined){ if(!b.items||c.item>=b.items.length)fail('"'+c.id+'" has no item '+c.item); d=Object.assign({},(top.items||{})[c.item]); }
     for(const k of ["cat","d","pts","eg","code"])if(c[k]!==undefined){ if(c[k]===null)delete d[k]; else d[k]=Array.isArray(c[k])?c[k].slice():c[k]; }
-    if(Object.keys(d).length)D.DESC[p.id]=d; else delete D.DESC[p.id]; },
+    if(c.item!==undefined){ const its=Object.assign({},top.items); if(Object.keys(d).length)its[c.item]=d; else delete its[c.item];
+      if(Object.keys(its).length)top.items=its; else delete top.items; }
+    if(Object.keys(top).length)D.DESC[p.id]=top; else delete D.DESC[p.id]; },
   addFlow(root,c){ if(root.FLOWS.some(f=>f.label===c.label))fail('a flow "'+c.label+'" already exists');
     for(const n of c.nodes)needBox(root,n); root.FLOWS.push({label:c.label,nodes:c.nodes.slice()}); },
   deleteFlow(root,c){ const i=root.FLOWS.findIndex(f=>f.label===c.label); if(i<0)fail('no flow "'+c.label+'"'); root.FLOWS.splice(i,1); },
@@ -833,15 +843,15 @@ return {VERSION,unknownFields,BOX_PROPS,WIRE_PROPS,COMMANDS,QUERIES,TYPES,valida
 <script>
 "use strict";
 const SVGNS="http://www.w3.org/2000/svg";
-let BUILD="src-259065541e";   // build_pipeline.py stamps a unique value per deploy, so a redeploy ignores stale saved layouts
+let BUILD="src-6d786824f3";   // build_pipeline.py stamps a unique value per deploy, so a redeploy ignores stale saved layouts
 // EMBED is set by the page that opens a simplified window ({expanded, select}): this page is then the inside of that window
 let EMBED=null;
 let SOURCE=null;   // set by `daigram.mjs serve` when this page edits a .daigram.json — Save then writes the diagram back to that file
 const HTML_SRC="<!DOCTYPE html>\n"+document.documentElement.outerHTML;   // pristine page source (captured before any dynamic DOM) — used by "Save to file"
 
 /* ============================ CONFIG (edit this) ============================ */
-let GRID={"cols":45,"rows":36,"cell":64,"gap":5};
-let BOX={"shape":{"n":"Shape","s":"","cls":"","col":2,"row":2,"cw":4,"ch":3,"kind":"class","attrs":["# id: UUID","# origin: Point"],"ops":["+ area(): double","+ move(dx, dy)"],"abstract":true},"circle":{"n":"Circle","s":"","cls":"","col":1,"row":9,"cw":4,"ch":3,"kind":"class","attrs":["- r: double"],"ops":["+ area(): double"]},"rect":{"n":"Rect","s":"","cls":"","col":7,"row":9,"cw":4,"ch":3,"kind":"class","attrs":["- w, h: double"],"ops":["+ area(): double"]},"drawable":{"n":"Drawable","s":"","cls":"blue","col":9,"row":2,"cw":4,"ch":2,"kind":"interface","ops":["+ draw(c: Canvas)"]},"canvas":{"n":"Canvas","s":"","cls":"","col":15,"row":2,"cw":4,"ch":3,"kind":"class","attrs":["- size: Point"],"ops":["+ paint()"]},"color":{"n":"Color","s":"","cls":"violet","col":15,"row":8,"cw":3,"ch":3,"kind":"enum","attrs":["RED","GREEN","BLUE"]},"point":{"n":"Point","s":"","cls":"","col":21,"row":2,"cw":3,"ch":2,"kind":"datatype","attrs":["x, y: double"]},"c1":{"n":"c1 : Circle","s":"","cls":"yellow","col":20,"row":9,"cw":4,"ch":2,"kind":"object","attrs":["r = 2.0"]},"operator":{"n":"Operator","s":"","cls":"","col":27,"row":3,"cw":2,"ch":2,"kind":"actor"},"admin":{"n":"Admin","s":"","cls":"","col":27,"row":7,"cw":2,"ch":2,"kind":"actor"},"uctrack":{"n":"Track drone","s":"","cls":"blue","col":32,"row":3,"cw":4,"ch":2,"kind":"usecase"},"ucclass":{"n":"Classify","s":"","cls":"blue","col":39,"row":3,"cw":4,"ch":2,"kind":"usecase"},"ucmit":{"n":"Mitigate","s":"","cls":"red","col":32,"row":7,"cw":4,"ch":2,"kind":"usecase"},"ucconf":{"n":"Configure","s":"","cls":"blue","col":39,"row":7,"cw":4,"ch":2,"kind":"usecase"},"st0":{"n":"start","s":"","cls":"","col":1,"row":18,"cw":1,"ch":1,"kind":"initial"},"idle":{"n":"Idle","s":"","cls":"","col":3,"row":17,"cw":4,"ch":3,"kind":"state","attrs":["entry / reset()"]},"tracking":{"n":"Tracking","s":"","cls":"blue","col":10,"row":17,"cw":4,"ch":3,"kind":"state","attrs":["do / follow()","exit / log()"]},"lost":{"n":"lost?","s":"","cls":"","col":17,"row":18,"cw":1,"ch":1,"kind":"choice"},"stEnd":{"n":"end","s":"","cls":"","col":22,"row":18,"cw":1,"ch":1,"kind":"final"},"hist":{"n":"H*","s":"","cls":"","col":11,"row":21,"cw":1,"ch":1,"kind":"history"},"halt":{"n":"halt","s":"","cls":"","col":22,"row":21,"cw":1,"ch":1,"kind":"terminate"},"jn":{"n":"junction","s":"","cls":"","col":17,"row":21,"cw":1,"ch":1,"kind":"junction"},"a0":{"n":"start","s":"","cls":"","col":27,"row":15,"cw":1,"ch":1,"kind":"initial"},"detect":{"n":"Detect","s":"","cls":"","col":29,"row":14,"cw":3,"ch":2,"kind":"action"},"fork":{"n":"fork","s":"","cls":"","col":33,"row":14,"cw":1,"ch":2,"kind":"fork"},"notify":{"n":"Notify","s":"","cls":"blue","col":35,"row":14,"cw":3,"ch":2,"kind":"send"},"jam":{"n":"Jam","s":"","cls":"red","col":35,"row":19,"cw":3,"ch":2,"kind":"action"},"ack":{"n":"Ack","s":"","cls":"blue","col":39,"row":14,"cw":3,"ch":2,"kind":"accept"},"wait":{"n":"30 s","s":"","cls":"","col":29,"row":20,"cw":1,"ch":1,"kind":"time"},"join":{"n":"join","s":"","cls":"","col":39,"row":19,"cw":3,"ch":1,"kind":"fork"},"aEnd":{"n":"end","s":"","cls":"","col":43,"row":19,"cw":1,"ch":1,"kind":"final"},"aStop":{"n":"stop","s":"","cls":"","col":43,"row":15,"cw":1,"ch":1,"kind":"flowfinal"},"pkg":{"n":"c2.fusion","s":"tracks · fusion","cls":"","col":1,"row":27,"cw":6,"ch":3,"kind":"package"},"engine":{"n":"FusionEngine","s":"","cls":"blue","col":9,"row":27,"cw":4,"ch":2,"kind":"component"},"port":{"n":"grpc","s":"","cls":"","col":13,"row":27,"cw":1,"ch":1,"kind":"port"},"itrack":{"n":"ITrack","s":"","cls":"","col":16,"row":27,"cw":1,"ch":1,"kind":"provided"},"isensor":{"n":"ISensor","s":"","cls":"","col":9,"row":31,"cw":1,"ch":1,"kind":"required"},"jar":{"n":"fusion.jar","s":"","cls":"","col":12,"row":31,"cw":4,"ch":2,"kind":"artifact"},"pod":{"n":"k8s pod","s":"fusion-engine","cls":"","col":18,"row":27,"cw":5,"ch":3,"kind":"node","stereo":"device"},"note1":{"n":"Tracks leave via gRPC;\nsee track-service.","s":"","cls":"yellow","col":1,"row":32,"cw":6,"ch":2,"kind":"note"},"ui":{"n":"UI","s":"","cls":"","col":27,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},"c2":{"n":"C2","s":"","cls":"blue","col":33,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},"sensor":{"n":"Sensor","s":"","cls":"","col":40,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[3,5]]},"crc":{"n":"Canvas","s":"CRC card","cls":"","col":19,"row":5,"cw":5,"ch":3,"kind":"crc","resp":["paints the shapes","keeps the size"],"collab":["Shape, Drawable",""]}};
+let GRID={"cols":45,"rows":40,"cell":64,"gap":5};
+let BOX={"shape":{"n":"Shape","s":"","cls":"","col":2,"row":2,"cw":4,"ch":3,"kind":"class","attrs":["# id: UUID","# origin: Point"],"ops":["+ area(): double","+ move(dx, dy)"],"abstract":true},"circle":{"n":"Circle","s":"","cls":"","col":1,"row":9,"cw":4,"ch":3,"kind":"class","attrs":["- r: double"],"ops":["+ area(): double"]},"rect":{"n":"Rect","s":"","cls":"","col":7,"row":9,"cw":4,"ch":3,"kind":"class","attrs":["- w, h: double"],"ops":["+ area(): double"]},"drawable":{"n":"Drawable","s":"","cls":"blue","col":9,"row":2,"cw":4,"ch":2,"kind":"interface","ops":["+ draw(c: Canvas)"]},"canvas":{"n":"Canvas","s":"","cls":"","col":15,"row":2,"cw":4,"ch":3,"kind":"class","attrs":["- size: Point"],"ops":["+ paint()"]},"color":{"n":"Color","s":"","cls":"violet","col":15,"row":8,"cw":3,"ch":3,"kind":"enum","attrs":["RED","GREEN","BLUE"]},"point":{"n":"Point","s":"","cls":"","col":21,"row":2,"cw":3,"ch":2,"kind":"datatype","attrs":["x, y: double"]},"c1":{"n":"c1 : Circle","s":"","cls":"yellow","col":20,"row":9,"cw":4,"ch":2,"kind":"object","attrs":["r = 2.0"]},"operator":{"n":"Operator","s":"","cls":"","col":27,"row":3,"cw":2,"ch":2,"kind":"actor"},"admin":{"n":"Admin","s":"","cls":"","col":27,"row":7,"cw":2,"ch":2,"kind":"actor"},"uctrack":{"n":"Track drone","s":"","cls":"blue","col":32,"row":3,"cw":4,"ch":2,"kind":"usecase"},"ucclass":{"n":"Classify","s":"","cls":"blue","col":39,"row":3,"cw":4,"ch":2,"kind":"usecase"},"ucmit":{"n":"Mitigate","s":"","cls":"red","col":32,"row":7,"cw":4,"ch":2,"kind":"usecase"},"ucconf":{"n":"Configure","s":"","cls":"blue","col":39,"row":7,"cw":4,"ch":2,"kind":"usecase"},"st0":{"n":"start","s":"","cls":"","col":1,"row":18,"cw":1,"ch":1,"kind":"initial"},"idle":{"n":"Idle","s":"","cls":"","col":3,"row":17,"cw":4,"ch":3,"kind":"state","attrs":["entry / reset()"]},"tracking":{"n":"Tracking","s":"","cls":"blue","col":10,"row":17,"cw":4,"ch":3,"kind":"state","attrs":["do / follow()","exit / log()"]},"lost":{"n":"lost?","s":"","cls":"","col":17,"row":18,"cw":1,"ch":1,"kind":"choice"},"stEnd":{"n":"end","s":"","cls":"","col":22,"row":18,"cw":1,"ch":1,"kind":"final"},"hist":{"n":"H*","s":"","cls":"","col":11,"row":21,"cw":1,"ch":1,"kind":"history"},"halt":{"n":"halt","s":"","cls":"","col":22,"row":21,"cw":1,"ch":1,"kind":"terminate"},"jn":{"n":"junction","s":"","cls":"","col":17,"row":21,"cw":1,"ch":1,"kind":"junction"},"a0":{"n":"start","s":"","cls":"","col":27,"row":15,"cw":1,"ch":1,"kind":"initial"},"detect":{"n":"Detect","s":"","cls":"","col":29,"row":14,"cw":3,"ch":2,"kind":"action"},"fork":{"n":"fork","s":"","cls":"","col":33,"row":14,"cw":1,"ch":2,"kind":"fork"},"notify":{"n":"Notify","s":"","cls":"blue","col":35,"row":14,"cw":3,"ch":2,"kind":"send"},"jam":{"n":"Jam","s":"","cls":"red","col":35,"row":19,"cw":3,"ch":2,"kind":"action"},"ack":{"n":"Ack","s":"","cls":"blue","col":39,"row":14,"cw":3,"ch":2,"kind":"accept"},"wait":{"n":"30 s","s":"","cls":"","col":29,"row":20,"cw":1,"ch":1,"kind":"time"},"join":{"n":"join","s":"","cls":"","col":39,"row":19,"cw":3,"ch":1,"kind":"fork"},"aEnd":{"n":"end","s":"","cls":"","col":43,"row":19,"cw":1,"ch":1,"kind":"final"},"aStop":{"n":"stop","s":"","cls":"","col":43,"row":15,"cw":1,"ch":1,"kind":"flowfinal"},"pkg":{"n":"c2.fusion","s":"tracks · fusion","cls":"","col":1,"row":27,"cw":6,"ch":3,"kind":"package"},"engine":{"n":"FusionEngine","s":"","cls":"blue","col":9,"row":27,"cw":4,"ch":2,"kind":"component"},"port":{"n":"grpc","s":"","cls":"","col":13,"row":27,"cw":1,"ch":1,"kind":"port"},"itrack":{"n":"ITrack","s":"","cls":"","col":16,"row":27,"cw":1,"ch":1,"kind":"provided"},"isensor":{"n":"ISensor","s":"","cls":"","col":9,"row":31,"cw":1,"ch":1,"kind":"required"},"jar":{"n":"fusion.jar","s":"","cls":"","col":12,"row":31,"cw":4,"ch":2,"kind":"artifact"},"pod":{"n":"k8s pod","s":"fusion-engine","cls":"","col":18,"row":27,"cw":5,"ch":3,"kind":"node","stereo":"device"},"note1":{"n":"Tracks leave via gRPC;\nsee track-service.","s":"","cls":"yellow","col":1,"row":32,"cw":6,"ch":2,"kind":"note"},"ui":{"n":"UI","s":"","cls":"","col":27,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},"c2":{"n":"C2","s":"","cls":"blue","col":33,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[2,7]]},"sensor":{"n":"Sensor","s":"","cls":"","col":40,"row":26,"cw":3,"ch":9,"kind":"lifeline","acts":[[3,5]]},"crc":{"n":"Canvas","s":"CRC card","cls":"","col":19,"row":5,"cw":5,"ch":3,"kind":"crc","resp":["paints the shapes","keeps the size"],"collab":["Shape, Drawable",""]},"svc":{"n":"Service","s":"list box","cls":"","col":0,"row":37,"cw":5,"ch":3,"kind":"list","items":["start()","stop()","status()"]}};
 let W=[{"from":"circle","to":"shape","kind":"generalization"},{"from":"rect","to":"shape","kind":"generalization"},{"from":"shape","to":"drawable","kind":"realization"},{"from":"drawable","to":"canvas","kind":"usage"},{"from":"canvas","to":"shape","kind":"aggregation","label":"shapes","fromLabel":"1","toLabel":"0..*"},{"from":"shape","to":"color","kind":"directed","toLabel":"fill"},{"from":"canvas","to":"point","kind":"composition","toLabel":"size"},{"from":"c1","to":"circle","kind":"dependency","label":"«instanceOf»","style":"f3"},{"from":"operator","to":"uctrack","kind":"association"},{"from":"admin","to":"ucmit","kind":"association"},{"from":"uctrack","to":"ucclass","kind":"include"},{"from":"ucmit","to":"uctrack","kind":"extend"},{"from":"ucconf","to":"ucmit","kind":"generalization","style":"blue"},{"from":"st0","to":"idle","kind":"transition"},{"from":"idle","to":"tracking","kind":"transition","label":"detect [conf > 0.8]"},{"from":"tracking","to":"lost","kind":"transition","label":"timeout"},{"from":"lost","to":"stEnd","kind":"transition","label":"[gone]"},{"from":"lost","to":"jn","kind":"transition","label":"[seen]"},{"from":"jn","to":"hist","kind":"transition"},{"from":"jn","to":"halt","kind":"transition","label":"fault"},{"from":"a0","to":"detect","kind":"transition"},{"from":"detect","to":"fork","kind":"transition"},{"from":"fork","to":"notify","kind":"transition"},{"from":"fork","to":"jam","kind":"transition"},{"from":"notify","to":"ack","kind":"transition"},{"from":"ack","to":"aStop","kind":"transition"},{"from":"jam","to":"join","kind":"transition"},{"from":"wait","to":"jam","kind":"transition","label":"after 30 s"},{"from":"join","to":"aEnd","kind":"transition"},{"from":"pkg","to":"engine","kind":"containment"},{"from":"port","to":"itrack","kind":"association"},{"from":"engine","to":"isensor","kind":"association"},{"from":"jar","to":"engine","kind":"dependency","label":"«manifest»"},{"from":"jar","to":"pod","kind":"dependency","label":"«deploy»"},{"from":"note1","to":"pkg","kind":"anchor"},{"from":"ui","to":"c2","kind":"sync","label":"track(id)","row":28},{"from":"c2","to":"sensor","kind":"async","label":"subscribe","row":29},{"from":"sensor","to":"c2","kind":"reply","label":"tracks","row":31},{"from":"c2","to":"c2","kind":"sync","label":"fuse()","row":32},{"from":"c2","to":"ui","kind":"reply","label":"track","row":34}];
 let ZONES=[{"col":0,"row":0,"cw":25,"ch":14,"label":"class diagram","kind":"frame"},{"col":26,"row":0,"cw":19,"ch":11,"label":"use cases","kind":"frame"},{"col":31,"row":1,"cw":13,"ch":9,"label":"Drone C2","kind":"boundary"},{"col":0,"row":15,"cw":25,"ch":9,"label":"stm Sensor","kind":"frame"},{"col":26,"row":12,"cw":19,"ch":12,"label":"act Mitigation","kind":"frame"},{"col":26,"row":13,"cw":19,"ch":5,"label":"C2","kind":"lane"},{"col":26,"row":18,"cw":19,"ch":6,"label":"Effector","kind":"lane"},{"col":0,"row":25,"cw":25,"ch":11,"label":"cmp / deployment","kind":"frame"},{"col":26,"row":25,"cw":19,"ch":11,"label":"sd Track","kind":"frame"},{"col":31,"row":28,"cw":13,"ch":5,"label":"loop [every 1 s]","kind":"frame","dividers":[[3,"[degraded]"]]}];
 let DESC={};
@@ -985,6 +995,7 @@ function ensureInner(el,b){ const k=kindOf(b), key=k+"|"+(b.code?1:0); if(el._ke
   let html=k==="box"?`<div class="n"></div><div class="s"></div>`
     :CLASSLIKE.has(k)?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="cp at"></div><div class="cp op"></div>`
     :k==="crc"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="crc"></div>`
+    :k==="list"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="items"></div>`
     :k==="state"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="cp at"></div>`
     :`<div class="st"></div><div class="n"></div><div class="s"></div>`;
   if(b.code)html+=`<pre class="codepre"></pre>`;
@@ -999,16 +1010,20 @@ function fillCrc(c,resp,collab){ c.textContent="";
   if(!n){ add("r","—"); add("c"); return; }
   for(let i=0;i<n;i++){ add("r",resp[i]||""); const cell=add("c");
     for(const name of String(collab[i]||"").split(/,\s*/).filter(Boolean)){ const d=document.createElement("div"); d.textContent=name; cell.appendChild(d); } } }
+// A list box: one line per item (data-i = its index, which is what select / setDesc item address).
+function fillList(c,items){ c.textContent="";
+  items.forEach((t,i)=>{ const d=document.createElement("div"); d.className="it"; d.dataset.i=i; d.textContent=t; d.title=t; c.appendChild(d); }); }
 let kindColors=new Map();   // "cls|container" -> [fill, stroke] read from the box CSS (works for a page's own classes too)
 function fillBox(el,b,R){ const k=kindOf(b);
   ensureInner(el,b);
   for(const c of [...el.classList])if(c.indexOf("k-")===0&&c!=="k-"+k)el.classList.remove(c);
-  el.classList.add("k-"+k); el.classList.toggle("uml",CLASSLIKE.has(k)||k==="crc"); el.classList.toggle("pseudo",PSEUDO.has(k)); el.classList.toggle("abstract",!!b.abstract);
+  el.classList.add("k-"+k); el.classList.toggle("uml",CLASSLIKE.has(k)||k==="crc"||k==="list"); el.classList.toggle("pseudo",PSEUDO.has(k)); el.classList.toggle("abstract",!!b.abstract);
   el.querySelector(".n").textContent=b.n; el.querySelector(".s").textContent=b.s||"";
   const st=el.querySelector(".st"); if(st){ const t=stereoText(b); st.textContent=t; st.style.display=t?"":"none"; }
   const comp=(sel,list,always)=>{ const c=el.querySelector(sel); if(!c)return; const has=list&&list.length;
     c.textContent=has?list.join("\n"):""; c.className="cp "+sel.slice(4)+(has?"":(always?" empty":" none")); };
   comp(".cp.at",b.attrs,k==="class"); comp(".cp.op",b.ops,k==="class");
+  if(k==="list")fillList(el.querySelector(".items"),b.items||[]);
   if(k==="crc")fillCrc(el.querySelector(".crc"),b.resp||[],b.collab||[]);
   const pre=el.querySelector(".codepre"); if(pre)pre.textContent=b.code||"";
   if(k==="lifeline")el.style.setProperty("--hh",Math.min(R.h,GRID.cell-GRID.gap)+"px");
@@ -1263,8 +1278,8 @@ function layoutBoxes(){
 /* ---- details pane + hover/highlight (preserved from the pixel engine) ---- */
 const dEl={tag:document.getElementById("d-tag"),title:document.getElementById("d-title"),lead:document.getElementById("d-lead"),body:document.getElementById("d-body")};
 function catClass(id){const c=(BOX[id].cls||"");return c.indexOf("blue")>=0?"blue":(c.indexOf("red")>=0?"red":"");}
-function select(id){
-  const b=BOX[id],info=DESC[id]||{};
+function select(id,item){
+  const b=BOX[id],box=DESC[id]||{}, it=item!==undefined&&item!==null&&b.items&&item<b.items.length, info=it?((box.items||{})[item]||{}):box;
   // A box "owns" the arrows of everything inside it (an expanded box's children, by fid prefix): arrows
   // crossing its border are its connections (hot), arrows wholly inside it stay as they are (never dimmed).
   const mine=f=>f===id||f.indexOf(id+"/")===0, adj=new Set();
@@ -1279,14 +1294,15 @@ function select(id){
   wireNodes.forEach(w=>{const a=mine(w.from),b2=mine(w.to), isN=a!==b2, dw=!editMode&&!a&&!b2;
     w.path.classList.toggle("hot",isN);w.path.classList.toggle("dimw",dw);
     w.texts.forEach(t=>{ if(!t.classList.contains("bg"))t.classList.toggle("hot",isN); t.classList.toggle("dimw",dw); });});
-  dEl.tag.className="dtag "+catClass(id); dEl.tag.textContent=info.cat||"Block";
-  dEl.title.textContent=b.n; dEl.lead.textContent=b.s||""; dEl.lead.classList.remove("empty");
+  dEl.tag.className="dtag "+catClass(id); dEl.tag.textContent=info.cat||(it?"Item":"Block");
+  const els=boxEls[id]; if(els)els.querySelectorAll(".it").forEach(x=>x.classList.toggle("on",it&&+x.dataset.i===item));
+  dEl.title.textContent=it?b.items[item]:b.n; dEl.lead.textContent=it?b.n:(b.s||""); dEl.lead.classList.remove("empty");
   let html="";
   if(info.d)html+=`<p>${info.d}</p>`;
   if(info.pts&&info.pts.length)html+=`<h4>What it does</h4><ul>${info.pts.map(p=>`<li>${p}</li>`).join("")}</ul>`;
   if(info.eg)html+=`<div class="eg"><b>Example.</b> ${info.eg}</div>`;
   if(info.code)html+=`<pre style="white-space:pre;overflow-x:auto;background:#0b1622;border:1px solid #1d3a52;border-radius:6px;padding:8px 10px;margin:8px 0 0;font:11px/1.5 ui-monospace,Menlo,monospace;color:#cfe2f5">${info.code}</pre>`;
-  dEl.body.innerHTML=html||(b.s||"");
+  dEl.body.innerHTML=html||(it?"":(b.s||""));
   fillEditFields(id);
 }
 function reset(){
@@ -1296,10 +1312,10 @@ function reset(){
   dEl.lead.textContent="Click any block to see its details."; dEl.lead.classList.add("empty"); dEl.body.textContent="";
   clearLevers();
 }
-let pinned=null,pinnedFlow=null;
-function pin(id){pinnedFlow=null;pinned=id;select(id);for(const bid in boxEls)boxEls[bid].classList.toggle("pinned",bid===id);}
+let pinned=null,pinnedFlow=null,pinnedItem=null;
+function pin(id,item){pinnedFlow=null;pinned=id;pinnedItem=item===undefined?null:item;select(id,pinnedItem===null?undefined:pinnedItem);for(const bid in boxEls)boxEls[bid].classList.toggle("pinned",bid===id);}
 // Edit-mode selection: pin + orange ring + resize levers.
-function selectEdit(id){ selBox=id; pin(id); for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
+function selectEdit(id,item){ selBox=id; pin(id,item); for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
 
 /* ============================ EDIT MODE ============================ */
 let editMode=false, tool="select", selBox=null;
@@ -1467,15 +1483,15 @@ function attachBoxHandlers(el,id){
       startMove(e,id);}
   });
   el.addEventListener("pointerenter",()=>{if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id);});
-  el.addEventListener("pointerover",e=>{ const t=e.target.closest&&e.target.closest(".it"); if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id,t?+t.dataset.i:undefined); });
   el.addEventListener("pointerover",e=>{ const t=e.target.closest&&e.target.closest(".it"); if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id,t?+t.dataset.i:undefined); });   // a pinned selection OR an active flow is sticky — hover won't steal it
   el.addEventListener("click",e=>{e.stopPropagation();if(moved){moved=false;return;}
-    if(!editMode){dispatch({op:"select",id},{src:"ui"});return;}
+    const itEl=e.target.closest&&e.target.closest(".it"), item=itEl?+itEl.dataset.i:undefined, selCmd=item===undefined?{op:"select",id}:{op:"select",id,item};
+    if(!editMode){dispatch(selCmd,{src:"ui"});return;}
     if(tool!=="select")return;
     const now=Date.now();                              // manual double-tap → inline text edit (touch + mouse)
     if(lastTap.id===id&&now-lastTap.t<350){lastTap={id:null,t:0};startTextEdit(id);return;}
     lastTap={id,t:now};
-    if(selBox!==id)dispatch({op:"select",id},{src:"ui"});});
+    if(selBox!==id||(item!==undefined&&item!==pinnedItem))dispatch(selCmd,{src:"ui"});});
 }
 /* -- inline title editing (double-tap a box) -- */
 let editingText=null;
@@ -1630,7 +1646,7 @@ document.getElementById("ef-cls").addEventListener("change",e=>{if(selBox){setBo
 
 /* ---- global interactions ---- */
 bindStart(stage,e=>{const t=e.target;if(t&&t.closest&&(t.closest(".box")||t.closest(".lever")))return;stageDown(e);});
-stage.addEventListener("mouseleave",()=>{if(dragging)return;if(pinnedFlow)applyFlow(pinnedFlow);else if(pinned)pin(pinned);else reset();});
+stage.addEventListener("mouseleave",()=>{if(dragging)return;if(pinnedFlow)applyFlow(pinnedFlow);else if(pinned)pin(pinned,pinnedItem);else reset();});
 document.getElementById("detail").addEventListener("click",e=>e.stopPropagation());
 document.body.addEventListener("click",()=>{if(moved){moved=false;return;}if(editMode)return;
   if(pinned||pinnedFlow)dispatch({op:"select",id:null},{src:"ui"}); else reset();});
@@ -1758,9 +1774,9 @@ const VIEW={
   collapseAll(){ collapseAll(); },
   setMode(c){ if(c.edit!==editMode)setMode(c.edit); if(!editMode)reset(); },
   setTool(c){ setTool(c.tool); },
-  select(c){ if(c.id===null){ pinned=null; pinnedFlow=null; selBox=null; reset(); return; }
+  select(c){ if(c.id===null){ pinned=null; pinnedItem=null; pinnedFlow=null; selBox=null; reset(); return; }
     if(!BOX[c.id])return vfail('select: box "'+c.id+'" is not visible (expand its parent first)');
-    if(editMode&&tool==="select")selectEdit(c.id); else pin(c.id); },
+    if(editMode&&tool==="select")selectEdit(c.id,c.item); else pin(c.id,c.item); },
   showTag(c){ if(c.on)HIDDEN_TAGS.delete(c.tag); else HIDDEN_TAGS.add(c.tag); renderKeepView(); rebuildTagBar(); },
   simplify(c){ if(!rootBoxByFid(c.id))return vfail('simplify: no box "'+c.id+'"');
     const r=DaigramCore.query(ROOT,{q:"simplify",id:c.id,expanded:[...EXPANDED]}); if(!r.ok)return r;
