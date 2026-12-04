@@ -46,7 +46,7 @@ export function loadDiagramHtml(html) {
   core.addBoxClasses(core.boxClassesInCss(styleOf(html)));   // the page's own .box.<cls> styles are valid classes
   const pick = ["GRID", "BOX", "W", "ZONES", "DESC", "FLOWS"].map(k => `${k}:typeof ${k}==="undefined"?undefined:${k}`).join(",");
   const cfg = vm.runInContext(m[1] + `\n;({${pick}})`, ctx, { timeout: 2000 });
-  return { core, html, root: core.normDiag({ GRID: cfg.GRID, BOX: cfg.BOX, W: cfg.W, ZONES: cfg.ZONES, DESC: cfg.DESC, FLOWS: cfg.FLOWS }) };
+  return { core, html, root: (core.normRoot || core.normDiag)({ GRID: cfg.GRID, BOX: cfg.BOX, W: cfg.W, ZONES: cfg.ZONES, DESC: cfg.DESC, FLOWS: cfg.FLOWS }) };   // a page built by an older engine keeps that engine's per-level arrows
 }
 export const loadDiagram = file => loadDiagramHtml(fs.readFileSync(file, "utf8"));
 const styleOf = html => { const a = html.indexOf("<style>"), b = html.indexOf("</style>"); return a >= 0 && b > a ? html.slice(a + 7, b) : ""; };
@@ -167,55 +167,34 @@ function appendLines(file, lines) {
 const newSession = suffix => new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + "-" + Math.random().toString(36).slice(2, 6) + (suffix || "");
 
 /* ============================ headless replay ============================ */
-// Mirrors the page: model commands through the core, undo/redo history (commit after every model command
-// unless nc, dedupe, cap 80), the EXPANDED set (it is part of each history snapshot), boot then histInit.
+// Runs the recording through the core's session (the one the page runs): model commands, the open boxes,
+// undo/redo history (commit after every model command unless nc), boot then histInit.
 export function replayHeadless(core, lines, sessionId) {
   const heads = lines.filter(l => l.k === "session");
   const hdr = sessionId ? heads.find(h => h.session === sessionId) : heads[heads.length - 1];
   if (!hdr || !hdr.state) return { ok: false, error: "no session header with a starting state in this log" };
   const cmds = lines.filter(l => l.k === "cmd" && l.session === hdr.session).sort((a, b) => a.seq - b.seq);
-  let root = core.buildDiagram(core.stateRoot(hdr.state)), expanded = [];
-  const valid = list => { const v = new Set(core.allSubFids(root, "", [])); return (list || []).filter(f => v.has(f)); };
-  expanded = valid(hdr.state.expanded);
-  const snap = () => ({ v: 4, root: core.serializeDiagram(root), expanded: [...expanded] });
-  let history = [], hidx = -1;
-  const histInit = () => { history = [snap()]; hidx = 0; };
-  const commit = () => { const s = snap(); if (hidx >= 0 && JSON.stringify(history[hidx]) === JSON.stringify(s)) return;
-    history = history.slice(0, hidx + 1); history.push(s); if (history.length > 80) history.shift(); hidx = history.length - 1; };
-  const restore = st => { root = core.buildDiagram(core.stateRoot(st)); expanded = valid(st.expanded); };
+  const S = core.makeSession(); S.reset(hdr.state);   // the same session the page runs: model, open boxes, undo history
   const out = { ok: true, of: hdr.session, steps: 0, skipped: 0, viewOnly: 0, diverged: null };
   let booted = false;
   for (const l of cmds) {
-    if (!booted && l.src !== "boot") { histInit(); booted = true; }
+    if (!booted && l.src !== "boot") { S.histInit(); booted = true; }
     const c = l.cmd || {}, sp = core.COMMANDS[c.op];
     if (sp && sp.effect) { out.skipped++; continue; }
     let r, checkOk = true;
     if (sp && sp.view) {
-      r = { ok: true };
-      if (c.op === "undo") { if (hidx > 0) restore(history[--hidx]); }
-      else if (c.op === "redo") { if (hidx < history.length - 1) restore(history[++hidx]); }
-      else if (c.op === "import") { r = core.apply(root, { op: "load", state: c.state });
-        if (r.ok) { root = r.root; expanded = valid(c.state.expanded); if (!expanded.length) core.apply(root, { op: "normalize" }); histInit(); } }
-      else if (c.op === "expand") { const b = core.boxByFid(root, c.id); if (b && b.sub && !expanded.includes(c.id)) expanded.push(c.id); r = { ok: !!(b && b.sub) }; }
-      else if (c.op === "collapse") { r = { ok: expanded.includes(c.id) }; expanded = expanded.filter(f => f !== c.id); }
-      else if (c.op === "expandAll") expanded = core.allSubFids(root, "", []);
-      else if (c.op === "collapseAll") expanded = [];
-      else { out.viewOnly++; checkOk = false; }   // pure view (select, zoom…): no model effect, its ok can't be judged headless
+      r = S.view(c);
+      if (!r) { r = { ok: true }; out.viewOnly++; checkOk = false; }   // pure view (select, zoom…): no model effect, its ok can't be judged headless
     } else {
-      r = core.apply(root, c);
-      if (r.ok) {
-        if (c.op === "load") { root = r.root; expanded = valid(c.state.expanded); }
-        else if (c.op === "deleteBox") expanded = expanded.filter(f => f !== c.id && !f.startsWith(c.id + "/"));
-        else if (c.op === "reparentBox" && r.fid !== c.id) expanded = expanded.map(f => f === c.id ? r.fid : f.startsWith(c.id + "/") ? r.fid + f.slice(c.id.length) : f);
-        if (!l.nc) commit();
-      }
+      r = S.apply(c);
+      if (r.ok && !l.nc) S.commit();
     }
     out.steps++;
-    const h = core.hash(root);
+    const h = core.hashFor(S.root, hdr.v);   // older recordings: that engine's hash
     if (!out.diverged && ((checkOk && r.ok !== l.ok) || (l.h && h !== l.h)))
       out.diverged = { seq: l.seq, op: c.op, recorded: { ok: l.ok, h: l.h, error: l.error }, replayed: { ok: r.ok, h, error: r.error } };
   }
-  out.ok = !out.diverged; out.hash = core.hash(root); out.root = root;
+  out.ok = !out.diverged; out.hash = core.hash(S.root); out.root = S.root;
   return out;
 }
 

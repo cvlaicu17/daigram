@@ -104,3 +104,10 @@
 {"op":"addWire","from":"c2","to":"c2","kind":"sync","label":"fuse()","row":32}
 {"op":"addWire","from":"c2","to":"ui","kind":"reply","label":"track","row":34}
 {"op":"addZone","col":31,"row":28,"cw":13,"ch":5,"label":"loop [every 1 s]","kind":"frame","dividers":[[3,"[degraded]"]]}
+{"op":"addBox","id":"repo","n":"Repository","kind":"list","s":"list box","items":["save()","load()"],"col":8,"row":37,"cw":5,"ch":3}
+{"op":"addWire","id":"sp1","from":"svc","fromItem":0,"to":"repo","toItem":1,"kind":"sync","label":"load()"}
+{"op":"addWire","id":"sp2","from":"svc","fromItem":1,"to":"repo","toItem":0,"kind":"sync","label":"save()"}
+{"op":"addWire","id":"sp3","from":"svc","fromItem":2,"to":"svc","toItem":0,"kind":"dependency","label":"is started?"}
+{"op":"addWire","id":"sp4","from":"svc","fromItem":0,"to":"jar","kind":"dependency","label":"uses"}
+{"op":"setDesc","wire":"sp1","cat":"specter arrow","d":"start() reads the saved state back before it runs.","pts":["shown only while start() or this arrow is selected","routed on its own: it never takes lanes from the normal arrows"]}
+{"op":"setDesc","wire":"w0","cat":"generalization","d":"A Circle is a Shape: it inherits area() and draw()."}

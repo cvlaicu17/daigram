@@ -13,6 +13,10 @@ node java2daigram.mjs <src-dir> -o out/start-seq.daigram.json --seq SkydioClient
 Options: `--only A,B` (just these top-level classes), `--no-reads` (drop field-read arrows), `--crc` (collapsed classes drawn as CRC cards, see below), `--exclude REGEX`
 (default skips `test/`, `target/`, `node_modules/`), `--model m.json` (dump the extracted model).
 
+The generators only lay the diagram out. `build.mjs` then replays that layout as daigram commands (`addBox`,
+`addWire`, `setDesc`…) through the engine's core, so the written model is the engine's own and a box that overlaps
+another, or an arrow the engine would refuse, stops the run with the offending command.
+
 ## The rules
 
 A field has a life: it is **declared**, maybe **initialized** with a placeholder, **assigned** its real value, and the

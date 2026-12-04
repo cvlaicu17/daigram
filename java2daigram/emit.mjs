@@ -4,6 +4,7 @@
 // Arrows are written at the root level with slash paths ("Cls/m_foo" → "Other/f_bar"); the engine draws one only when both
 // ends are visible, so the collapsed picture is the class-level overview and expanding classes reveals the member detail.
 
+import { buildRoot } from './build.mjs';
 const GRID = { cell: 50, gap: 5 };
 const FW = 8, MW = 10, CHAN = 5;          // field box width, method box width, channel between the two columns
 const BOXH = 1, PITCH = 2;                // member box height, row pitch (1 spare row = routing channel)
@@ -193,7 +194,7 @@ export function emitDaigram(model, opts = {}) {
 
   function buildType(T, level) {   // → box object for T (with sub), pushes DESC into `desc` under the root-relative path
     const path = typePath(T.fqn);
-    const sub = { grid: { cols: 1, rows: 1, cell: GRID.cell, gap: GRID.gap }, boxes: {}, wires: [], zones: [], desc: {}, flows: [] };
+    const sub = { grid: { cols: 1, rows: 1, cell: GRID.cell, gap: GRID.gap }, boxes: {}, zones: [], desc: {}, flows: [] };
     const fields = T.fields, methods = [...T.methods].sort((a, b) => rank(a) - rank(b) || a.line - b.line);
     function rank(m) { if (m.kind === 'init') return 0; if (m.kind === 'ctor') return 1; const v = vis(m.mods); return { '+': 2, '#': 3, '~': 4, '-': 5 }[v]; }
     let y = 0;
@@ -453,5 +454,6 @@ export function emitDaigram(model, opts = {}) {
   }
   function refsTo_for(ij) { const out = []; for (const e of ij) for (const r of refsFrom.get(key(e.from)) || []) if (r.lines.some(l => e.lines.includes(l))) out.push(r); return out; }
 
-  return { daigram: 1, title, intro: intro || `${title} — each class is an expandable box (⤢) holding its fields and methods. Legend: <span class="note">teal dashed ⇢ instantiates · blue → calls · orange → writes a field · purple ⇒ injects (dashed: passes a reference) · green dashed → reads a field · hollow triangle → extends / implements / overrides</span>`, root };
+  // `root` is this generator's layout tree, not the model: build.mjs replays it as commands through the engine.
+  return { daigram: 1, title, intro: intro || `${title} — each class is an expandable box (⤢) holding its fields and methods. Legend: <span class="note">teal dashed ⇢ instantiates · blue → calls · orange → writes a field · purple ⇒ injects (dashed: passes a reference) · green dashed → reads a field · hollow triangle → extends / implements / overrides</span>`, root: buildRoot(root) };
 }

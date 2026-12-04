@@ -11,6 +11,7 @@
 // through an injected callback (discovery.run() where discovery came from this::discoverInventory) goes to the method
 // that was injected. Logging, plain JDK values (String, List, Atomic*) and exceptions are left out.
 
+import { buildRoot } from './build.mjs';
 const GRID = { cell: 50, gap: 5 };
 const LW = 4;                       // lifeline width in cells
 const field = (n, f) => n.childForFieldName(f);
@@ -243,7 +244,7 @@ export function emitSequence(model, { entry, depth = 4, title } = {}) {
     daigram: 1, title: title || `${T0.simple}.${M0.name}() — sequence`,
     intro: `What happens when <b>${T0.simple}.${M0.name}()</b> runs, traced from the code (calls up to ${depth} levels deep, each method drawn once; ↻ = calls itself again, (see above) = already drawn, … = deeper than the limit). ` +
       `<span class="note">solid → call · open arrow = runs on another thread · «create» = new object · <b>async</b> frames run later on a library thread (executor, future) · <b>callbacks</b> frames: a library calls our object back · yellow «library» lifelines are outside the scanned code</span>`,
-    root,
+    root: buildRoot(root),   // `root` is the layout tree: build.mjs replays it as commands through the engine
   };
 }
 const html = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

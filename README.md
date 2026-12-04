@@ -87,12 +87,12 @@ let BOX = {
   a: { n:"Title", s:"subtitle", cls:"blue", col:1, row:2, cw:3, ch:2 },   // cell block (min 1×1)
   // cls: "" green · blue · red · db · multi (decked); combine like "blue multi"
   b: { n:"Parent", col:7, row:2, cw:3, ch:2,                              // a box can nest its own canvas:
-       sub:{ GRID:{cols:14,rows:9,cell:64,gap:5}, BOX:{ /* …recursive… */ }, W:[], ZONES:[], DESC:{}, FLOWS:[] } },
+       sub:{ GRID:{cols:14,rows:9,cell:64,gap:5}, BOX:{ /* …recursive… */ }, ZONES:[], DESC:{}, FLOWS:[] } },
 };
-let W = [
+let W = [                                           // ALL arrows, any depth; from/to are full box paths; id is added if missing
   { from:"a", to:"b" },                             // sides + route fully auto
   { from:"a", to:"b", label:"sends", style:"f1" },  // style: ""|blue|f1|f2|f3
-  { from:"a", to:"b", path:[[7,4],[7,5],[9,5]] },   // explicit cell path (what +Arrow writes)
+  { from:"a", to:"b", route:{ level:"", path:[[7,4],[7,5],[9,5]] } },   // hand-made cell path, in the cells of `level`
 ];
 let ZONES = [ { col:0,row:1,cw:5,ch:9,label:"Group", kind:"eks" } ];  // kind: ""|eks(dashed)|edge(blue)
 let DESC  = { a:{ cat:"…", d:"…", pts:["…"], eg:"…", code:"…" } };     // details-pane content
@@ -125,11 +125,12 @@ agents, and replays all build a small JSON command, e.g.
 {"op":"addBox", "parent":"b", "id":"svc", "n":"Service", "cls":"blue", "col":1, "row":1, "cw":3, "ch":2}
 {"op":"addWire", "from":"a", "to":"b/svc", "label":"calls", "style":"f1"}
 {"op":"addWire", "from":"a", "to":"c", "path":[[4,3],[5,3],[5,4],[5,5],[6,5]]}
+{"op":"setWire", "id":"w0", "label":"renamed"}
 {"op":"moveBox", "id":"b/svc", "col":5, "row":1}
 ```
 
 - Boxes are addressed by **slash paths** (`"b/h3"` = box `h3` inside `b`'s sub-canvas); coordinates are
-  **cells local to the box's own level**.
+  **cells local to the box's own level**. Arrows are not in a level: they have an `id` (returned by `addWire`).
 - Commands are **strict**: an unknown op/field, a wrong type, an overlap, a bad arrow path → a clear
   error and *no change*. An explicit arrow `path` must be orthogonal free cells from next-to-`from` to next-to-`to`.
 - **Model** commands change the diagram (and undo history); **view** commands (`expand`, `select`, `zoom`,
@@ -137,6 +138,12 @@ agents, and replays all build a small JSON command, e.g.
 - The full catalog with every field: `node daigram.mjs commands` (or `daigram.commands()` in the page).
 
 The model logic lives in `<script id="daigram-core">` — DOM-free, so the Node CLI runs the very same code.
+That includes the session (`DaigramCore.makeSession`): the model, the set of open boxes and the undo history.
+The page and the headless replay both drive one, so open boxes change only through commands, never by assignment.
+The core also holds the expanded view (`DaigramCore.display`) and the arrow router (`DaigramCore.makeRouter`), so both
+run without a browser: `{"q":"routes","all":true}` returns every arrow's cells and how many found no path (`warn`).
+In the page, what is shown is `DISP` (`DISP.BOX`, `DISP.W`, `DISP.GRID`…). The `GRID` / `BOX` / `W` literals of the
+CONFIG block are only the starting model: they are cleared once it is loaded, the model is `ROOT`.
 In the page: `window.daigram.dispatch(cmd)`, `.batch([cmds])`, `.query({q:"level",parent:"b"})`, `.replay(log)`.
 
 ## Recording & replay (always on)
@@ -152,7 +159,9 @@ node daigram.mjs serve            # serves this folder on http://127.0.0.1:4173/
 - Opened as a plain `file://`, recording stays in the browser (last 500 lines) — `Log ⤓` downloads it.
 - **Replay** in the page with `Replay ⤒` (pick a `.jsonl`), or `…/page.html?replay=/recordings/…jsonl&speed=1`
   to watch it at recorded speed. Headless: `node daigram.mjs replay recordings/…jsonl` — both report the
-  first step whose result or model hash differs from the recording.
+  first step whose result or model hash differs from the recording. The header's `v` is the engine version
+  that recorded it: a `v:1` recording (before arrows became one flat list) is checked against the hash that
+  engine computed, so old recordings keep replaying.
 - Lines: `{"k":"session"}` header · `{"k":"cmd"}` command (replayable) · `{"k":"trace"}` pointer/engine
   observations (debugging only).
 

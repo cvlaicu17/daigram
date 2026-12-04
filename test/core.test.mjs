@@ -46,7 +46,7 @@ test("addBox: auto ids, overlap check, nested parent gets a sub-canvas, grid gro
   bad(core.apply(root, { op: "addBox", parent: "c", col: 2, row: 1, cw: 1, ch: 1 }), /overlap box "x"/);
 });
 
-test("wires: address by from/to/nth, cross-level stored at the common ancestor", () => {
+test("wires: address by id or by from/to/nth; one flat list, level is derived", () => {
   const { core, root } = fresh();
   ok(core.apply(root, { op: "addWire", from: "a", to: "c", label: "one" }));
   assert.equal(ok(core.apply(root, { op: "addWire", from: "a", to: "c", label: "two" })).nth, 1);
@@ -56,8 +56,51 @@ test("wires: address by from/to/nth, cross-level stored at the common ancestor",
   assert.deepEqual(plain(root.W.filter(w => w.to === "c" && w.from === "a").map(w => w.label)), ["two"]);
   const r = ok(core.apply(root, { op: "addWire", from: "b/h1", to: "b/h3/w1" }));
   assert.equal(r.level, "b");
-  assert.ok(root.BOX.b.sub.W.some(w => w.from === "h1" && w.to === "h3/w1"));
+  assert.ok(root.W.some(w => w.from === "b/h1" && w.to === "b/h3/w1"), "full paths, in the one list");
+  assert.ok(!root.BOX.b.sub.W, "no level holds arrows");
   bad(core.apply(root, { op: "deleteWire", from: "a", to: "g" }), /no wire a -> g/);
+});
+
+test("wires are entities with ids: stable, addressable, unique", () => {
+  const { core, root } = fresh();
+  const a = ok(core.apply(root, { op: "addWire", from: "a", to: "c", label: "x" })), b = ok(core.apply(root, { op: "addWire", from: "a", to: "c", label: "y", id: "mine" }));
+  assert.match(a.id, /^w\d+$/); assert.equal(b.id, "mine");
+  bad(core.apply(root, { op: "addWire", from: "a", to: "c", id: "mine" }), /already exists/);
+  ok(core.apply(root, { op: "setWire", id: "mine", style: "f3" }));
+  assert.equal(root.W.find(w => w.id === "mine").style, "f3");
+  ok(core.apply(root, { op: "deleteWire", id: a.id }));                 // the other one used to be nth 1: now nth 0, but its id did not change
+  assert.equal(root.W.find(w => w.id === "mine").label, "y");
+  bad(core.apply(root, { op: "deleteWire", id: "nope" }), /no wire "nope"/);
+  bad(core.apply(root, { op: "deleteWire", from: "a" }), /id, or its from and to/);
+  assert.ok(ok(core.query(root, { q: "wires" })).wires.some(w => w.id === "mine" && w.level === "" && w.nth === 0));
+  assert.equal(new Set(root.W.map(w => w.id)).size, root.W.length, "ids are unique");
+});
+
+test("a route remembers its level and is dropped when the ends stop being siblings in it", () => {
+  const { core, root } = fresh();
+  const good = [[4, 3], [5, 3], [5, 4], [5, 5], [6, 5]];
+  const id = ok(core.apply(root, { op: "addWire", from: "a", to: "c", path: good })).id;
+  assert.deepEqual(plain(root.W.find(w => w.id === id).route), { path: good, level: "" });
+  ok(core.apply(root, { op: "reparentBox", id: "c", parent: "b", col: 1, row: 6 }));
+  const w = root.W.find(x => x.id === id);
+  assert.equal(w.to, "b/c"); assert.equal(w.route, undefined, "a and b/c are no longer siblings: the route is gone, the arrow stays");
+  bad(core.apply(root, { op: "setWire", id, row: 3 }), /same level/);   // a row route needs siblings too
+});
+
+test("a model saved with per-level arrows loads as one flat list, routes keep their level", () => {
+  const { core } = fresh();
+  const G = { cols: 40, rows: 40, cell: 64, gap: 5 }, leaf = (col, row) => ({ n: "x", s: "", cls: "", col, row, cw: 3, ch: 2 });
+  const root = core.buildDiagram({ grid: G, boxes: {
+    a: { ...leaf(2, 2), sub: { grid: G, boxes: { p: leaf(1, 1), q: leaf(8, 1) }, wires: [{ from: "p", to: "q", label: "in a", path: [[4, 1], [5, 1], [6, 1], [7, 1]] }], zones: [], desc: {}, flows: [] } },
+    b: leaf(20, 2) }, wires: [{ from: "a", to: "b", row: 2, label: "top" }, { from: "a/p", to: "b", label: "deep" }], zones: [], desc: {}, flows: [] });
+  const w = Object.fromEntries(root.W.map(x => [x.label, x]));
+  assert.deepEqual(plain([w["in a"].from, w["in a"].to, w["in a"].route.level]), ["a/p", "a/q", "a"]);
+  assert.deepEqual(plain(w.top.route), { level: "", row: 2 }); assert.equal(w.deep.route, undefined);
+  assert.equal(new Set(root.W.map(x => x.id)).size, 3, "ids were assigned");
+  assert.ok(!root.BOX.a.sub.W, "the sub-canvas holds no arrows");
+  const out = core.serializeDiagram(root);
+  assert.equal(out.wires.length, 3); assert.ok(!("wires" in out.boxes.a.sub));
+  assert.equal(core.hash(core.buildDiagram(out)), core.hash(root), "serialize → build is a fixed point");
 });
 
 test("wire paths are validated: orthogonal, free cells, start/end next to the boxes", () => {
@@ -70,7 +113,7 @@ test("wire paths are validated: orthogonal, free cells, start/end next to the bo
   bad(core.apply(root, { op: "addWire", from: "a", to: "c", path: [[4, 3], [4, 2], [3, 2]] }), /inside box "a"/);
   bad(core.apply(root, { op: "addWire", from: "a", to: "b/h1", path: [[4, 3]] }), /same level/);
   ok(core.apply(root, { op: "setWire", from: "a", to: "c", path: null }));
-  assert.equal(root.W.find(w => w.from === "a" && w.to === "c").path, undefined);
+  assert.equal(root.W.find(w => w.from === "a" && w.to === "c").route, undefined);
 });
 
 test("deleteBox prunes every wire that touches the subtree, at any level, and flows", () => {
@@ -90,9 +133,10 @@ test("reparentBox moves a subtree, keeps its inner wires, re-attaches the ones c
   const r = ok(core.apply(root, { op: "reparentBox", id: "b/h3", parent: "c", col: 1, row: 1 }));
   assert.equal(r.fid, "c/h3");
   assert.equal(root.BOX.b.sub.BOX.h3, undefined);
-  assert.ok(root.BOX.c.sub.BOX.h3.sub.W.some(w => w.from === "w1" && w.to === "w2"));   // inner wire survives
-  assert.ok(!root.BOX.b.sub.W.some(w => w.to === "h3"));                                  // h2 -> h3 left b's level…
-  assert.deepEqual(plain(root.W.filter(w => w.to === "c/h3").map(w => [w.from, w.label])), [["b/h2", "write"]]);   // …and now lives at the root, label kept
+  assert.ok(root.W.some(w => w.from === "c/h3/w1" && w.to === "c/h3/w2"));   // inner wire follows its boxes
+  assert.ok(!root.W.some(w => w.to === "b/h3"));                              // nothing points at the old path any more…
+  assert.deepEqual(plain(root.W.filter(w => w.to === "c/h3").map(w => [w.from, w.label])), [["b/h2", "write"]]);   // …the arrow was re-pointed, label kept
+  assert.equal(r.rewired, 1);
   assert.deepEqual(plain(root.FLOWS.find(f => f.label === "deep").nodes), ["c/h3/w1"]);
   assert.equal(root.BOX.b.sub.DESC.h3, undefined);
   assert.ok(root.BOX.c.sub.DESC.h3);
@@ -122,9 +166,29 @@ test("saving keeps the CONFIG markers (generators still find them) and round-tri
   assert.equal(twice.core.hash(twice.root), d.core.hash(d.root));
 });
 
+test("a session keeps the open boxes pointing at real boxes and owns undo history", () => {
+  const { core, root } = fresh(), S = core.makeSession(root);
+  S.histInit();
+  bad(S.view({ op: "expand", id: "a" }), /no box "a" with a sub-canvas/);
+  ok(S.view({ op: "expand", id: "b" })); ok(S.view({ op: "expand", id: "b/h3" }));
+  bad(S.view({ op: "collapse", id: "c" }), /not expanded/);
+  assert.equal(S.view({ op: "select", id: "a" }), null);                       // a pure view command is not the session's
+  const r = ok(S.apply({ op: "reparentBox", id: "b/h3", parent: "c", col: 1, row: 1 }));
+  assert.deepEqual([...S.expanded], ["b", r.fid]);                             // the open set follows the moved box
+  assert.equal(S.commit(), true); assert.equal(S.commit(), false);            // nothing changed: no new entry
+  ok(S.apply({ op: "deleteBox", id: "b" })); S.commit();
+  assert.deepEqual([...S.expanded], [r.fid]);
+  assert.deepEqual(plain(S.view({ op: "undo" })), { ok: true, changed: true });
+  assert.deepEqual([...S.expanded], ["b", r.fid]);                             // a snapshot restores the open set too
+  S.view({ op: "undo" }); assert.equal(S.canUndo(), false);
+  assert.deepEqual(plain(S.view({ op: "undo" })), { ok: true, changed: false });
+  assert.equal(core.hash(S.root), core.hash(fresh().root));
+  assert.deepEqual([...S.expanded], []);                                       // "b/h3" was open only after the first commit's state
+});
+
 test("headless replay mirrors the page's undo history", () => {
   const { core, root } = fresh(), s = "S";
-  const header = { k: "session", session: s, seq: 0, state: { v: 4, root: core.serializeDiagram(root), expanded: [] } };
+  const header = { k: "session", session: s, seq: 0, v: core.VERSION, state: { v: 4, root: core.serializeDiagram(root), expanded: [] } };
   const lines = [header], cmds = [
     { op: "addBox", col: 1, row: 12, cw: 2, ch: 1 }, { op: "setBox", id: "n0", n: "x" }, { op: "undo" }, { op: "redo" }, { op: "undo" }, { op: "undo" }];
   const live = core.buildDiagram(core.stateRoot(header.state)), hist = [core.hash(live)];
@@ -139,6 +203,34 @@ test("headless replay mirrors the page's undo history", () => {
   const out = replayHeadless(core, lines);
   assert.equal(out.ok, true, JSON.stringify(out.diverged));
   assert.equal(out.hash, core.hash(root));          // two undos → back at the start
+});
+
+test("a recording made by the VERSION 1 engine (per-level arrows, no ids) still replays hash for hash", () => {
+  const { core } = fresh();
+  const lines = fs.readFileSync(path.join(ROOT_DIR, "test/fixtures/v1-recording.jsonl"), "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l));
+  assert.equal(lines[0].v, 1);
+  assert.ok(lines.some(l => l.cmd && l.cmd.op === "reparentBox"));
+  const out = replayHeadless(core, lines);
+  assert.equal(out.ok, true, JSON.stringify(out.diverged));
+  assert.equal(out.steps, 15);
+  // the same steps under a current header are checked against the current hash, which differs from the v1 one
+  bad({ ok: !replayHeadless(core, lines.map(l => l.k === "session" ? { ...l, v: core.VERSION } : l)).diverged, error: "diverged" }, /diverged/);
+});
+
+test("a self-arrow whose lifeline moves to another level is deleted, not kept without its row", () => {
+  const { core } = fresh();
+  const root = core.normDiag({ GRID: { cols: 30, rows: 20, cell: 64, gap: 5 } });
+  ok(core.apply(root, { op: "addBox", id: "c", kind: "lifeline", col: 1, row: 1, cw: 3, ch: 8 }));
+  ok(core.apply(root, { op: "addBox", id: "frame", col: 10, row: 1, cw: 3, ch: 2 }));
+  ok(core.apply(root, { op: "addSub", id: "frame" }));
+  ok(core.apply(root, { op: "addWire", id: "self", from: "c", to: "c", label: "self()", row: 5 }));
+  const r = ok(core.apply(root, { op: "reparentBox", id: "c", parent: "frame", col: 0, row: 0 }));
+  assert.equal(r.dropped, 1);
+  assert.equal(root.W.length, 0);
+  // a self-arrow moved together with its level keeps its row
+  ok(core.apply(root, { op: "addWire", id: "inner", from: "frame/c", to: "frame/c", row: 4 }));
+  ok(core.apply(root, { op: "reparentBox", id: "frame", parent: "", col: 15, row: 1 }));
+  assert.deepEqual(plain(root.W.map(w => [w.id, w.from, w.route && w.route.row])), [["inner", "frame/c", 4]]);
 });
 
 test("CLI apply: atomic on failure, writes on success, records the session", () => {
@@ -246,6 +338,24 @@ test("reflow: a zone moves as one rigid group and grows around its own expanding
   assert.deepEqual(plain([zl.col, zl.row, zl.cw, zl.ch]), [0, 0, 14, 8]);
   assert.deepEqual(plain([zr.col - dz, zr.row, zr.cw, zr.ch]), [5, 0, 4, 7]);
   assert.ok(zr.col >= zl.col + zl.cw);                  // zones don't overlap either
+});
+
+test("the router runs headless: every arrow of the sample gets an orthogonal path between its two boxes, at any expansion", () => {
+  const { core, root } = fresh();
+  for (const q of [{ q: "routes" }, { q: "routes", all: true }]) {
+    const r = ok(core.query(root, q)), D = core.display(root, new Set(r.expanded));
+    assert.equal(r.warn, 0);
+    assert.equal(r.routes.length, q.all ? root.W.length : root.W.filter(w => !w.from.includes("/") && !w.to.includes("/")).length);
+    for (const w of plain(r.routes)) {
+      w.cells.slice(1).forEach(([c, y], i) => assert.equal(Math.abs(c - w.cells[i][0]) + Math.abs(y - w.cells[i][1]), 1, w.id + " is not orthogonal"));
+      assert.ok(core.touches(D.BOX[w.from], ...w.cells[0]) && core.touches(D.BOX[w.to], ...w.cells[w.cells.length - 1]), w.id + " does not join its boxes");
+      for (const [c, y] of w.cells) for (const k in D.BOX) { const b = D.BOX[k];
+        assert.ok(b._container || !(c >= b.col && c < b.col + b.cw && y >= b.row && y < b.row + b.ch), w.id + " runs through " + k); }
+    }
+    assert.deepEqual(plain(core.query(root, q).routes), plain(r.routes));   // routing is deterministic
+  }
+  ok(core.apply(root, { op: "setWire", id: root.W[0].id, tag: "t" }));
+  assert.equal(core.query(root, { q: "routes", hidden: ["t"] }).routes.some(w => w.id === root.W[0].id), false);   // a hidden tag is not routed
 });
 
 test("every expansion of every bundled diagram is overlap-free", () => {
@@ -379,7 +489,7 @@ test("source format: one entity per line, build → extract round-trips exactly"
   const text = fs.readFileSync(f, "utf8"), src = m.readSource(text);
   assert.equal(src.title, "My <system>");
   assert.match(text, /\n {6}"a": \{"n":"A",.*"col":1,"row":1,.*\},?\n/);          // a box is one line
-  assert.match(text, /"wires": \[\n {6}\{"from":"a","to":"b"\}\n/);                 // lists are one item per line
+  assert.match(text, /"wires": \[\n {6}\{"id":"w0","from":"a","to":"b"\}\n/);                 // lists are one item per line
   execFileSync("node", [cli, "apply", f, '{"op":"moveBox","id":"b","col":7,"row":1}', "--no-rec"]);
   const after = fs.readFileSync(f, "utf8").split("\n"), before = text.split("\n");
   assert.equal(after.filter((l, i) => l !== before[i]).length, 1);                  // moving a box changes exactly one line
@@ -440,20 +550,22 @@ test("setOpenSize on an auto-fit box re-bases its content so nothing moves on sc
   assert.deepEqual(pos(lay(core, root, ["b"])), before);
 });
 
-test("arrows travel across levels: stored at the common ancestor, kept when an end is re-parented", () => {
+test("arrows travel across levels: their level is derived, they keep their id when an end is re-parented", () => {
   const { core, root } = fresh();
   ok(core.apply(root, { op: "addBox", parent: "c", id: "x", n: "X", col: 1, row: 1, cw: 3, ch: 2 }));
-  assert.equal(ok(core.apply(root, { op: "addWire", from: "b/h2", to: "c/x", label: "cross", kind: "dependency" })).level, "");
+  const crossId = ok(core.apply(root, { op: "addWire", from: "b/h2", to: "c/x", label: "cross", kind: "dependency" })).id;
   assert.equal(ok(core.apply(root, { op: "addWire", from: "b/h1", to: "b/h3/w2", label: "into" })).level, "b");
   const seen = ex => plain(core.query(root, { q: "layout", expanded: ex }).boxes.map(b => b.fid));
   const shown = (ex, from, to) => seen(ex).includes(from) && seen(ex).includes(to);   // the page draws a wire iff both ends are displayed
   assert.equal(shown([], "b/h2", "c/x"), false); assert.equal(shown(["b"], "b/h2", "c/x"), false); assert.equal(shown(["b", "c"], "b/h2", "c/x"), true);
   assert.equal(shown(["b"], "b/h1", "b/h3/w2"), false); assert.equal(shown(["b", "b/h3"], "b/h1", "b/h3/w2"), true);
   ok(core.apply(root, { op: "reparentBox", id: "c/x", parent: "b", col: 1, row: 6 }));       // x moves next to h2 → the arrow becomes local to b
-  assert.deepEqual(plain(root.BOX.b.sub.W.filter(w => w.label === "cross")), [{ from: "h2", to: "x", label: "cross", kind: "dependency" }]);
-  assert.equal(root.W.some(w => w.label === "cross"), false);
+  const cross = root.W.find(w => w.label === "cross");
+  assert.deepEqual(plain([cross.from, cross.to, cross.id === crossId]), ["b/h2", "b/x", true]);
+  assert.equal(ok(core.query(root, { q: "wires" })).wires.find(w => w.id === crossId).level, "b", "now drawn in b");
   ok(core.apply(root, { op: "reparentBox", id: "b/h1", parent: "", col: 1, row: 12 }));      // h1 leaves b → its arrow into b/h3 goes up to the root
   assert.deepEqual(plain(root.W.filter(w => w.label === "into").map(w => [w.from, w.to])), [["h1", "b/h3/w2"]]);
+  assert.equal(ok(core.query(root, { q: "wires" })).wires.find(w => w.label === "into").level, "", "…and is now drawn at the root");
 });
 
 test("simplify: a box, everything it connects to (even in collapsed boxes), relative order kept, space squeezed out", () => {
@@ -472,7 +584,8 @@ test("simplify: a box, everything it connects to (even in collapsed boxes), rela
   assert.deepEqual(plain(Object.keys(m.BOX.a.sub.BOX)), ["a1"], "a2 is not connected: left out");
   assert.deepEqual(plain(Object.keys(m.BOX.b.sub.BOX)), ["b1"]);
   assert.deepEqual(plain(m.W.map(w => [w.from, w.to, w.label, w.tag, w.style])), [["a/a1", "b/b1", "calls", "calls", "blue"]], "arrow copied (tag, label, style)");
-  assert.equal(m.W[0].path, undefined, "its path is dropped: it auto-routes");
+  assert.equal(m.W[0].route, undefined, "its route is dropped: it auto-routes");
+  assert.equal(m.W[0].id, r.root.wires[0].id, "it keeps its id");
   assert.equal(m.BOX.a.sub.DESC.a1.d, "first", "details come along");
   assert.deepEqual(plain(r.expanded.sort()), ["a", "b"]);
   assert.ok(m.BOX.a.col < m.BOX.b.col && m.BOX.a.row < m.BOX.b.row, "a was left of and above b: still is");
@@ -504,4 +617,82 @@ test("list boxes: items are a list of names; setDesc item gives one item its own
   ok(core.apply(root, { op: "setDesc", id: "svc", item: 1, d: null, pts: null }));
   assert.ok(!("items" in plain(root.DESC.svc)), "an emptied item leaves no trace");
   bad(core.apply(root, { op: "setBox", id: "svc", items: "nope" }), /list of strings/);
+});
+
+/* ---- specter arrows (list item ends) and arrow details ---- */
+const specterFixture = () => {
+  const { core } = fresh(), root = core.normDiag({ GRID: { cols: 30, rows: 14, cell: 64, gap: 5 } });
+  ok(core.apply(root, { op: "addBox", id: "svc", n: "Service", kind: "list", items: ["start()", "stop()", "status()"], col: 1, row: 1, cw: 5, ch: 4 }));
+  ok(core.apply(root, { op: "addBox", id: "repo", n: "Repo", kind: "list", items: ["save()", "load()"], col: 16, row: 1, cw: 5, ch: 4 }));
+  ok(core.apply(root, { op: "addBox", id: "db", n: "DB", col: 16, row: 8, cw: 4, ch: 2 }));
+  return { core, root };
+};
+test("specter arrows: an end on a list item; validated; deleted when the item goes", () => {
+  const { core, root } = specterFixture();
+  ok(core.apply(root, { op: "addWire", id: "s1", from: "svc", fromItem: 0, to: "repo", toItem: 1, label: "load()" }));
+  ok(core.apply(root, { op: "addWire", id: "s2", from: "svc", fromItem: 2, to: "db" }));
+  ok(core.apply(root, { op: "addWire", id: "s3", from: "svc", fromItem: 2, to: "svc", toItem: 0 }));   // two items of one box
+  ok(core.apply(root, { op: "addWire", id: "n1", from: "svc", to: "db" }));                            // a normal arrow beside them
+  bad(core.apply(root, { op: "addWire", from: "db", fromItem: 0, to: "svc" }), /"db" is not a list box/);
+  bad(core.apply(root, { op: "addWire", from: "svc", fromItem: 3, to: "db" }), /"svc" has no item 3/);
+  bad(core.apply(root, { op: "addWire", from: "svc", fromItem: 0, to: "db", path: [[6, 1]] }), /always auto-routed/);
+  bad(core.apply(root, { op: "addWire", from: "svc", fromItem: 0, to: "svc" }), /two different items/);
+  bad(core.apply(root, { op: "addWire", from: "svc", fromItem: 1, to: "svc", toItem: 1 }), /two different items/);
+  assert.deepEqual(plain(root.W.map(w => core.isSpecter(w))), [true, true, true, false]);
+  ok(core.apply(root, { op: "setWire", id: "n1", fromItem: 1 }));   // a normal arrow can become a specter…
+  ok(core.apply(root, { op: "setWire", id: "n1", fromItem: null })); // …and back
+  assert.equal(root.W.find(w => w.id === "n1").fromItem, undefined);
+  // fewer items: the specters of the lost item go, the others stay
+  const r = ok(core.apply(root, { op: "setBox", id: "svc", items: ["start()", "stop()"] }));
+  assert.equal(r.dropped, 2);
+  assert.deepEqual(plain(root.W.map(w => w.id)), ["s1", "n1"]);
+  ok(core.apply(root, { op: "setBox", id: "repo", kind: "box" }));   // no longer a list box: its items' specters go too
+  assert.deepEqual(plain(root.W.map(w => w.id)), ["n1"]);
+});
+test("specter arrows are routed apart: they leave from the item's right, take no lanes from normal arrows and are not blocked by them", () => {
+  const { core, root } = specterFixture();
+  for (let i = 0; i < 6; i++) ok(core.apply(root, { op: "addWire", from: "svc", to: "repo", label: "n" + i }));   // a crowded corridor of normal arrows
+  const before = plain(core.query(root, { q: "routes" }).routes);
+  ok(core.apply(root, { op: "addWire", id: "s1", from: "svc", fromItem: 1, to: "repo", toItem: 0 }));
+  ok(core.apply(root, { op: "addWire", id: "s2", from: "svc", fromItem: 1, to: "db" }));
+  const all = plain(core.query(root, { q: "routes", specters: true }).routes);
+  assert.deepEqual(all.filter(r => !r.specter), before, "the normal arrows route exactly as without the specters");
+  const s1 = all.find(r => r.id === "s1"), B = root.BOX;
+  assert.deepEqual(s1.cells[0], [B.svc.col + B.svc.cw, core.itemRow(B.svc, 1, root.GRID)], "leaves from the right, level with its item");
+  assert.deepEqual(s1.cells[s1.cells.length - 1], [B.repo.col + B.repo.cw, core.itemRow(B.repo, 0, root.GRID)], "arrives at the right of the target item");
+  assert.deepEqual([s1.fromSide, s1.toSide], ["r", "r"]);
+  // not blocked by normal arrows: the same specters route the same with no normal arrow at all
+  const bare = plain(root); bare.W = bare.W.filter(w => core.isSpecter(w));
+  const alone = plain(core.query(core.buildDiagram(core.serializeDiagram(bare)), { q: "routes", specters: true }).routes);
+  assert.deepEqual(alone, all.filter(r => r.specter));
+  // as the page does it: only the selected item's specters, on their own router
+  const D = core.display(root, new Set());
+  assert.deepEqual(plain(core.specterRoutes(D, "svc", 1).map(r => r.w.id)), ["s1", "s2"]);
+  assert.deepEqual(plain(core.specterRoutes(D, "svc", 0).map(r => r.w.id)), []);
+  assert.deepEqual(plain(core.specterRoutes(D, "repo", 0).map(r => r.w.id)), ["s1"]);   // either end's item shows it
+
+  // the target item's right side is off the grid: it still routes, to another side of the box (no red line)
+  const edge = specterFixture(); ok(edge.core.apply(edge.root, { op: "moveBox", id: "repo", col: 25, row: 1 }));
+  ok(edge.core.apply(edge.root, { op: "addWire", id: "e", from: "svc", fromItem: 0, to: "repo", toItem: 0 }));
+  const e = plain(edge.core.query(edge.root, { q: "routes", specters: true }).routes.find(r => r.id === "e"));
+  assert.equal(e.warn, false); assert.equal(e.fromSide, "r"); assert.notEqual(e.toSide, "r");
+});
+test("an arrow has its own details: setDesc wire; they travel with the arrow and go with it", () => {
+  const { core, root } = specterFixture();
+  ok(core.apply(root, { op: "addWire", id: "a", from: "svc", to: "db", label: "reads" }));
+  ok(core.apply(root, { op: "setDesc", wire: "a", cat: "query", d: "Reads the rows.", pts: ["cached"] }));
+  bad(core.apply(root, { op: "setDesc", wire: "a", id: "svc", d: "x" }), /not both/);
+  bad(core.apply(root, { op: "setDesc", d: "x" }), /give id .* or wire/);
+  bad(core.apply(root, { op: "setDesc", wire: "nope", d: "x" }), /no wire "nope"/);
+  const w = () => root.W.find(x => x.id === "a");
+  assert.deepEqual(plain(w().desc), { cat: "query", d: "Reads the rows.", pts: ["cached"] });
+  ok(core.apply(root, { op: "setWire", id: "a", label: "loads" }));                   // other edits keep it
+  ok(core.apply(root, { op: "setDesc", wire: "a", pts: null }));
+  assert.deepEqual(plain(w().desc), { cat: "query", d: "Reads the rows." });
+  assert.deepEqual(plain(core.unknownFields(root)), { box: [], wire: [] });
+  const again = core.buildDiagram(core.serializeDiagram(root));                     // saved and loaded
+  assert.deepEqual(plain(again.W[0].desc), plain(w().desc));
+  assert.deepEqual(plain(core.query(root, { q: "simplify", id: "db" }).root.wires[0].desc), plain(w().desc));
+  ok(core.apply(root, { op: "setDesc", wire: "a", cat: null, d: null }));
+  assert.equal(w().desc, undefined);
 });

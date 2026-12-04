@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dep = path.join(here, '..', 'java2daigram', 'node_modules', 'web-tree-sitter');
+// Details are stored at the level of their box (as the engine's setDesc puts them): look one up by box path.
+const descOf = (root, fid) => { const p = fid.split('/'), id = p.pop(); let L = root; for (const k of p) L = L.boxes[k].sub; return L.desc[id]; };
+const allDesc = L => [L.desc, ...Object.values(L.boxes).filter(b => b.sub).flatMap(b => allDesc(b.sub))];
 const skip = fs.existsSync(dep) ? false : 'run `npm install` in java2daigram/ first';
 
 test('java2daigram: instantiation, late assignment and injection', { skip }, async () => {
@@ -28,7 +31,7 @@ test('java2daigram: instantiation, late assignment and injection', { skip }, asy
   assert.equal(stream.sub.boxes.f_ticks.s, 'late: run()', 'ticks++ in run() makes it a late-set field');
   assert.ok(src.root.wires.some(w => w.from === 'Client/m_start' && w.to === 'Stream/f_discovery' && w.label.includes('this::discover')), 'injection arrow emitted');
   // details: one plain summary sentence first; generics are HTML-escaped (the pane uses innerHTML)
-  const D = src.root.desc;
+  const D = new Proxy({}, { get: (_, fid) => descOf(src.root, fid) });
   assert.equal(D['Stream/f_discovery'].d, 'Registered later by the client. Starts empty, filled in later by configure().');
   assert.equal(D['Stream/f_ticks'].d, 'Holds an int. Filled in later by run().');
   assert.equal(D['Client/m_new'].d, 'Builds a new Client.');
@@ -36,7 +39,7 @@ test('java2daigram: instantiation, late assignment and injection', { skip }, asy
   assert.equal(D['Stream'].d, 'A stream whose discovery callback is only known after the client starts.');
   assert.equal(D['Client'].d, 'A class with 1 field and 3 methods. Creates Stream.');
   assert.match(D['Stream/f_discovery'].code, /AtomicReference&lt;Runnable&gt;/);
-  assert.ok(!JSON.stringify(D).includes('<'), 'no raw < in details');
+  assert.ok(!JSON.stringify(allDesc(src.root)).includes('<'), 'no raw < in details');
   assert.ok(src.root.flows.some(f => f.label === 'Stream.discovery lifecycle'), 'lifecycle flow emitted');
 });
 
@@ -48,18 +51,18 @@ test('java2daigram: interface methods link to implementers; callbacks are descri
   assert.ok(model.edges.some(e => e.kind === 'calls' && e.from.m === 'm_finish' && e.to.t === 'demo.hook.Listener' && e.to.m === 'm_onDone'), 'the call goes to the interface method');
   const src = emitDaigram(model, { title: 't' });
   assert.ok(src.root.wires.some(w => w.from === 'App/m_onDone' && w.to === 'Listener/m_onDone' && w.kind === 'realization'), 'implementation arrow emitted');
-  assert.equal(src.root.desc['Listener/m_onDone'].d, 'Notification hook for outside code, implemented by App. Called by Notifier.finish().');
-  assert.ok(src.root.desc['Listener/m_onDone'].pts.includes('implemented by: App.onDone()'));
-  assert.ok(src.root.desc['Listener/m_onDone'].pts.includes('doc: Called when the work is done.'), 'the author\'s Javadoc is kept under Doc:');
+  assert.equal(descOf(src.root, 'Listener/m_onDone').d, 'Notification hook for outside code, implemented by App. Called by Notifier.finish().');
+  assert.ok(descOf(src.root, 'Listener/m_onDone').pts.includes('implemented by: App.onDone()'));
+  assert.ok(descOf(src.root, 'Listener/m_onDone').pts.includes('doc: Called when the work is done.'), 'the author\'s Javadoc is kept under Doc:');
   // the caller's side: its description says it is what notifies outside code (and does not repeat that as a plain call)
-  assert.equal(src.root.desc['Notifier/m_finish'].d, 'Public method. Notifies outside code through Listener.onDone().');
-  assert.equal(src.root.desc['Notifier/f_listener'].d, 'Holds the callback object that outside code plugs in (Listener). Set in the constructor.');
+  assert.equal(descOf(src.root, 'Notifier/m_finish').d, 'Public method. Notifies outside code through Listener.onDone().');
+  assert.equal(descOf(src.root, 'Notifier/f_listener').d, 'Holds the callback object that outside code plugs in (Listener). Set in the constructor.');
   // without the implementer in the analysed code the hook says what it is: outside code, no-op by default
   const alone = { ...model, types: model.types.filter(t => t.simple !== 'App'), edges: model.edges.filter(e => !/\.App$/.test(e.from.t)) };
-  const L = src.root.desc['Listener'];
+  const L = descOf(src.root, 'Listener');
   assert.equal(L.d, 'The library calls these to tell outside code that something happened (done). All do nothing unless overridden.');
   assert.deepEqual(L.pts.slice(0, 4), ['events: done', 'called by: Notifier', 'outside code plugs in through: Notifier.new Notifier(Listener)'.replace('Notifier.new Notifier', 'new Notifier'), 'implemented by: App']);
-  assert.equal(emitDaigram(alone, { title: 't' }).root.desc['Listener/m_onDone'].d, 'Notification hook for outside code (does nothing by default). Called by Notifier.finish().');
+  assert.equal(descOf(emitDaigram(alone, { title: 't' }).root, 'Listener/m_onDone').d, 'Notification hook for outside code (does nothing by default). Called by Notifier.finish().');
 });
 
 test('java2daigram --crc: collapsed classes become CRC cards with responsibilities and collaborators', { skip }, async () => {
@@ -95,9 +98,9 @@ test('java2daigram --seq: a sequence diagram traced from one method (callbacks, 
   assert.deepEqual(Object.keys(R.boxes), ['caller', 'Client', 'Stream'], 'lifelines in order of appearance');
   assert.ok(Object.values(R.boxes).every(b => b.kind === 'lifeline'));
   assert.deepEqual(lab, ['caller>Client start()', 'Client>Stream configure(this::discover)', 'Client>Stream run()', 'Stream>Client d.run() ⇒ discover()  [this::discover]'], lab.join(' | '));
-  assert.ok(R.wires.every((w, i) => i === 0 || w.row > R.wires[i - 1].row), 'one row per message, top to bottom');
+  assert.ok(R.wires.every((w, i) => i === 0 || w.route.row > R.wires[i - 1].route.row), 'one row per message, top to bottom');
   const opt = R.zones.find(z => z.label === 'opt [d != null]');
-  assert.ok(opt && opt.row < R.wires[3].row && R.wires[3].row < opt.row + opt.ch, 'the callback sits inside its if');
+  assert.ok(opt && opt.row < R.wires[3].route.row && R.wires[3].route.row < opt.row + opt.ch, 'the callback sits inside its if');
   assert.equal(R.zones[0].label, 'sd Client.start()');
   assert.ok(R.boxes.Stream.acts.length, 'activation bars');
   assert.throws(() => emitSequence({ types: [], edges: [] }, { entry: 'Nope.x' }), /no method/);
