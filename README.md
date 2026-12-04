@@ -47,13 +47,29 @@ visual editor.
   and saves nothing. Commands: `simplify {id}` (once per box) and `closeSimplify {id?}` (no id closes all); query
   `{"q":"simplify","id":…}` returns the small model, headless too.
 - **Code listings** — a box with `code:"…"` (and `cls:"code"`) shows it as a monospace listing under its title.
-  - **Cross-subtree wires** — a wire in any level's `W` may reference a *descendant* by slash-path
-    (`{from:"p1/childA", to:"p2/childB"}`, declared at the common ancestor). It renders **only when
-    both endpoints are visible** — i.e. when both parents are expanded — so you can draw child↔child
-    links between two different containers that appear once you drill into both.
-    Draw one in Edit mode with **+ Arrow** between boxes of two expanded containers. Moving a box into another
-    container keeps its arrows (they're re-attached at the level that now joins both ends).
-- **Zoom** (+/−, Fit), a **details pane**, named **Flow** highlight buttons, **zones** (grouping rectangles).
+  - **Arrows are their own entities** — one flat list `W` (`wires` in a source file), not part of any level. An arrow is
+    `{id, from, to, …}` with `from` / `to` full slash-paths (`{from:"p1/childA", to:"p2/childB"}`). It renders **only
+    when both endpoints are visible** — i.e. when both parents are expanded — so you can draw child↔child links between
+    two different containers that appear once you drill into both. Draw one in Edit mode with **+ Arrow**. Moving a box
+    into another container just re-points the arrow's end; it keeps its `id` (address an arrow by `id` in `setWire` /
+    `deleteWire`; `from`/`to`/`nth` still work). Which level it is drawn in is derived (the lowest box holding both ends;
+    `{"q":"wires"}` lists it).
+  - **Routes** — a hand-made layout is `route:{level, path|row}`: its cells are in the coordinates of one `level` (the
+    box, `""` = root, holding both ends as direct children). If the ends stop being siblings in that level, the route
+    is dropped and the arrow auto-routes again.
+  - **Arrow details** — an arrow can carry its own details-pane text: `{op:"setDesc",wire:"w3",cat,d,pts,eg,code}`
+    (stored as the arrow's `desc`, so it moves and is deleted with the arrow). Click an arrow to select it
+    (`{op:"select",wire:"w3"}`, recorded): the pane shows its label, its two ends and its details; its ends light up.
+  - **Specter arrows** — an arrow with an end on a **list box item**: `fromItem` / `toItem` (0-based) on `addWire` /
+    `setWire`, e.g. `{op:"addWire",from:"svc",fromItem:0,to:"repo",toItem:1}`. Every list line has a dot on its right;
+    a lit dot means the item has specters. They are **hidden until you press the item** (hovering it does not show
+    them), then they leave from its dot. They are routed on their own: they neither take lanes from the normal arrows
+    nor are blocked by them, only by boxes; they are always auto-routed (no `path` / `row`). Two items of the same box
+    are joined by a bracket beside it. If an item's right side is off the grid the arrow leaves from another side.
+    Fewer items (or a box that stops being a list) deletes the specters of the items that are gone (`setBox` returns
+    `dropped`). In Edit mode, drag with **+ Arrow** from an item's line (to another box or another item's line).
+    Headless: `{"q":"routes","specters":true}` (item rows estimated from the page's line metrics).
+- **Zoom** (+/−, Fit), a **details pane** below the canvas (fixed height; ✕ closes it, **▴ Details** brings it back), named **Flow** highlight buttons, **zones** (grouping rectangles).
 - **Persistence** — autosaves to `localStorage`, plus Export/Import JSON. A build stamp
   means a newer copy of the file ignores stale saved layouts.
 
