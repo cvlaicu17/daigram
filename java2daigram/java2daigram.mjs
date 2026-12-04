@@ -12,13 +12,14 @@ import { fileURLToPath } from 'node:url';
 import { extractJava, summarize } from './extract.mjs';
 import { emitDaigram } from './emit.mjs';
 import { emitSequence } from './seq.mjs';
+import { emitPackages } from './packages.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2); const dirs = []; const o = {};
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === '-o') o.out = args[++i]; else if (a === '--title') o.title = args[++i]; else if (a === '--no-reads') o.hideReads = true;
-  else if (a === '--build') o.build = true; else if (a === '--crc') o.crc = true; else if (a === '--seq') o.seq = args[++i]; else if (a === '--depth') o.depth = +args[++i]; else if (a === '--only') o.only = args[++i].split(','); else if (a === '--exclude') o.exclude = new RegExp(args[++i]); else if (a === '--model') o.model = args[++i];
+  else if (a === '--build') o.build = true; else if (a === '--crc') o.crc = true; else if (a === '--seq') o.seq = args[++i]; else if (a === '--packages') o.packages = true; else if (a === '--desc') o.desc = args[++i]; else if (a === '--todo') o.todo = args[++i]; else if (a === '--depth') o.depth = +args[++i]; else if (a === '--only') o.only = args[++i].split(','); else if (a === '--exclude') o.exclude = new RegExp(args[++i]); else if (a === '--model') o.model = args[++i];
   else if (a.startsWith('-')) { console.error('unknown option ' + a); process.exit(2); } else dirs.push(a);
 }
 if (!dirs.length || !o.out) { console.error('usage: java2daigram.mjs <src-dir>... -o out.daigram.json [--only A,B] [--title T] [--no-reads] [--crc] [--seq Class.method [--depth N]] [--build] [--exclude REGEX] [--model model.json]'); process.exit(2); }
@@ -32,8 +33,10 @@ if (o.only) {   // focus view: just these top-level classes (and their nested ty
 }
 const s = summarize(model); console.error(`extracted ${s.types} types, ${s.fields} fields, ${s.methods} methods; edges ${JSON.stringify(s.edges)}`);
 if (o.model) fs.writeFileSync(o.model, JSON.stringify(model, (k, v) => (k.startsWith('_') || k === 'node' || k === 'body' || k.endsWith('Node') || k === 'init' && v && v.node ? (k === 'init' ? { kind: v.kind } : undefined) : v), 1));
-const src = o.seq ? emitSequence(model, { entry: o.seq, depth: o.depth || 4, title: o.title })
+const src = o.packages ? emitPackages(model, { title: o.title || path.basename(path.resolve(dirs[0])), roots: dirs.map(d => path.resolve(d)), desc: o.desc ? JSON.parse(fs.readFileSync(o.desc, 'utf8')) : {} })
+  : o.seq ? emitSequence(model, { entry: o.seq, depth: o.depth || 4, title: o.title })
   : emitDaigram(model, { title: o.title || path.basename(path.resolve(dirs[0])), hideReads: o.hideReads, crc: o.crc });
+if (src.stats) { console.error('package map: ' + JSON.stringify({ ...src.stats, wildcardImports: src.stats.wildcardImports.length })); delete src.stats; if (o.todo) fs.writeFileSync(o.todo, JSON.stringify(src.todo, null, 1)); delete src.todo; }
 fs.writeFileSync(o.out, JSON.stringify(src, null, 1));
 console.error('wrote ' + o.out);
 if (o.build) { const r = spawnSync('node', [path.join(here, '..', 'daigram.mjs'), 'build', o.out], { stdio: 'inherit' }); process.exit(r.status ?? 0); }

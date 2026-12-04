@@ -50,6 +50,23 @@ For fields that are injected late, a **Flow** button highlights the whole lifecy
 Arrows are written at the root with slash paths, so a member arrow shows only when both classes are expanded;
 collapsed, you see one arrow per class pair. The details pane (click a box) lists callers, callees, writers, readers, and `file:line`.
 
+## Package map (`--packages`)
+`--packages` draws the library view: every **package** is an expandable box (flat at the root, named relative to the
+common prefix), every **type** a **list box** inside it whose items are its fields, constructors and methods.
+**Import arrows** (tag `imports`) join a class to every scanned class its file imports. **Specter arrows** join a
+method to the member of *another* class it uses (tag `calls` / `reads` / `writes` / `injects` / `creates`); they show
+when you press the method in its list.
+
+The prose comes from `--desc descriptions.json` — `{packages:{pkg:text}, classes:{fqn:{d,pts}}, members:{"fqn#id":text},
+imports:{"A -> B":text}, uses:{"A#id -> B#id":text}}` — written by someone (or an agent) who read the code; anything
+missing falls back to the Javadoc, then to a plain sentence. `--todo todo.json` writes the full list of keys to fill,
+with signatures and source lines.
+
+```bash
+node java2daigram.mjs <src-dir> -o out/lib.daigram.json --packages --todo out/lib.todo.json          # skeleton + what to describe
+node java2daigram.mjs <src-dir> -o out/lib.daigram.json --packages --desc out/lib.desc.json --build  # with the descriptions
+```
+
 ## CRC cards (`--crc`)
 With `--crc` every collapsed class is a **CRC card** (box kind `crc`): its name on top, **Responsibilities** on the left and
 **Collaborators** on the right. Expanding it (⤢) still shows the fields and methods. Both columns are generated from the code:

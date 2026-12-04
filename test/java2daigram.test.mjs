@@ -117,3 +117,41 @@ test('java2daigram --seq: a sequence diagram traced from one method (callbacks, 
   assert.ok(zl.includes('async [later, on a ScheduledExecutorService thread]') && zl.includes('loop [for each s in List.of("a", "b")]'), zl.join(' | '));
 });
 
+
+test('java2daigram writes the model through engine commands: details land at their box, a bad tree is refused', { skip }, async () => {
+  const { buildRoot, treeCommands } = await import('../java2daigram/build.mjs');
+  const tree = { grid: { cols: 20, rows: 10, cell: 50, gap: 5 }, zones: [{ col: 0, row: 0, cw: 12, ch: 6, label: 'pkg' }], flows: [{ label: 'f', nodes: ['A/m', 'B'] }],
+    boxes: { A: { n: 'A', s: '', cls: 'blue', col: 1, row: 1, cw: 3, ch: 2, ecw: 14, ech: 4, sub: { boxes: { m: { n: 'm()', s: '', cls: '', col: 6, row: 1, cw: 4, ch: 1 } } } },
+      B: { n: 'B', s: '', cls: '', col: 7, row: 1, cw: 3, ch: 2 } },
+    wires: [{ from: 'A/m', to: 'B', label: 'calls', tag: 'calls' }, { from: 'A', to: 'B', path: [[4, 1], [5, 1], [6, 1]] }], desc: { A: { cat: 'class', d: 'a' }, 'A/m': { cat: 'method', d: 'm' } } };
+  assert.deepEqual(treeCommands(tree).map(c => c.op), ['addBox', 'addSub', 'setOpenSize', 'addBox', 'addBox', 'addZone', 'setDesc', 'setDesc', 'addWire', 'addWire', 'addFlow']);
+  const root = buildRoot(tree);
+  assert.deepEqual(root.boxes.A.sub.boxes.m.col, 6, 'content keeps the cells the generator gave it');
+  assert.deepEqual([root.boxes.A.ecw, root.boxes.A.ech], [14, 4]);
+  assert.deepEqual([root.desc.A.d, descOf(root, 'A/m').d, root.desc['A/m']], ['a', 'm', undefined]);
+  assert.deepEqual(root.wires.map(w => [w.id, w.from, w.to, w.route && w.route.level]), [['w0', 'A/m', 'B', undefined], ['w1', 'A', 'B', '']]);
+  tree.boxes.B.col = 2;   // now overlaps A
+  assert.throws(() => buildRoot(tree), /the engine refused .*"id":"B".* overlap box "A"/);
+});
+
+test('java2daigram --packages: packages hold list boxes of members; import and specter arrows carry details', { skip }, async () => {
+  const { extractJava } = await import('../java2daigram/extract.mjs');
+  const { emitPackages } = await import('../java2daigram/packages.mjs');
+  const dir = path.join(here, 'fixtures/java'), model = await extractJava(dir);
+  const desc = { packages: { 'demo.hook': 'Callback plumbing.' }, classes: { 'demo.Client': { d: 'The entry point.', pts: ['starts the stream'] } },
+    members: { 'demo.Client#m_start': 'Starts everything.' }, uses: { 'demo.Client#m_start -> demo.Stream#m_configure': 'start() hands its callback to configure().' } };
+  const src = emitPackages(model, { title: 't', roots: [dir], desc }), R = src.root;
+  assert.deepEqual(Object.keys(R.boxes).sort(), ['p__base', 'p_hook'], 'one box per package (named relative to the common one)');
+  const client = R.boxes.p__base.sub.boxes.Client;
+  assert.equal(client.kind, 'list'); assert.ok(client.items.some(t => t.includes('start(')), 'members are list items');
+  assert.equal(R.boxes.p__base.sub.desc.Client.d, 'The entry point.');
+  const ix = client.items.findIndex(t => t.includes('start('));
+  assert.equal(R.boxes.p__base.sub.desc.Client.items[ix].d, 'Starts everything.', 'an item has its own details');
+  assert.equal(R.boxes.p_hook.d === undefined && R.desc.p_hook.d, 'Callback plumbing.');
+  const sp = R.wires.find(w => w.from === 'p__base/Client' && w.fromItem === ix && w.to === 'p__base/Stream');
+  assert.ok(sp && sp.toItem !== undefined && sp.tag === 'calls', 'a specter from start() to Stream.configure()');
+  assert.equal(sp.desc.d, 'start() hands its callback to configure().');
+  assert.ok(R.wires.every(w => w.fromItem === undefined || w.from !== w.to || w.toItem !== undefined), 'specters only reach other types (or two items)');
+  assert.ok(R.wires.filter(w => w.tag === 'imports').every(w => w.fromItem === undefined && w.desc && /^import /.test(w.desc.code) && !w.desc.pts), 'imports are class to class');
+  assert.equal(src.stats.specters, src.todo.uses.length); assert.equal(src.stats.items, src.todo.members.length);
+});
