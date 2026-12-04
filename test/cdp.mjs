@@ -51,7 +51,8 @@ export async function openPage(chrome, url) {
       await page.mouse("mouseReleased", x1, y1, 0); await sleep(50);
     },
     // middle of the top-left grid cell of the box with this fid, in viewport pixels (never on a cell boundary)
-    center: fid => page.eval(`(()=>{const r=document.getElementById(${JSON.stringify("box-" + fid)}).getBoundingClientRect(),c=GRID.cell*zoom;return [r.left+c/2-GRID.gap*zoom/2,r.top+c/2-GRID.gap*zoom/2]})()`),
+    // (two frames first: an expand scrolls to keep its box in view, and edit mode may grow the grid on that scroll)
+    center: fid => page.eval(`new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))`).then(() => page.eval(`(()=>{const r=document.getElementById(${JSON.stringify("box-" + fid)}).getBoundingClientRect(),c=DISP.GRID.cell*zoom;return [r.left+c/2-DISP.GRID.gap*zoom/2,r.top+c/2-DISP.GRID.gap*zoom/2]})()`)),
     close: async () => { ws.close(); await fetch(`http://127.0.0.1:${chrome.port}/json/close/${t.id}`).catch(() => {}); },
   };
   return page;

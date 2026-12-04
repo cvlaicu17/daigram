@@ -27,6 +27,7 @@
   svg.layer{position:absolute;inset:0;width:100%;height:100%}
   svg#grid{display:none}
   svg#wires{z-index:1}
+  svg#specters{z-index:40;pointer-events:none;overflow:visible}   /* above the boxes: a specter leaves from a dot inside its box */
   .stage.editing{touch-action:none}
   body.edit .stage{cursor:grab} .stage.panning{cursor:grabbing}
 
@@ -115,6 +116,26 @@
   .box.k-time>.n,.box.k-provided>.n,.box.k-required>.n,.box.k-port>.n{display:block;position:absolute;top:100%;left:-24px;right:-24px;font-size:9.5px;font-weight:600;text-align:center;z-index:1}
   .box.k-time>.s,.box.k-provided>.s,.box.k-required>.s{display:none}
   .box.container>.cp{display:none}
+  /* CRC card (kind crc): name on top, Responsibilities | Collaborators below; an expanded card shows its sub-canvas instead */
+  .box.k-crc .crc{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:62% 38%;align-content:start;border:0 solid;border-top-width:1.2px;border-color:inherit;
+    position:relative;z-index:1;text-align:left;overflow:auto;scrollbar-width:thin}
+  .box.k-crc .crc::before{content:"";position:absolute;left:62%;top:0;bottom:0;border-left:1.2px solid;border-left-color:inherit;pointer-events:none}
+  .box.k-crc .crc>div{min-width:0;padding:2px 7px 2px 6px}
+  .box.k-crc .crc>.ch{font-size:8.5px;letter-spacing:.6px;text-transform:uppercase;color:#9aa7b4;padding-bottom:1px}
+  .box.k-crc .crc>.r,.box.k-crc .crc>.c{border-top:1px dashed #ffffff1f}
+  .box.k-crc .crc>.r,.box.k-crc .crc>.c>div{font-size:10.5px;line-height:1.26;color:#dbe6f0;white-space:normal;overflow-wrap:anywhere;padding-left:9px;text-indent:-9px}
+  .box.k-crc .crc>.r:not(:empty)::before,.box.k-crc .crc>.c>div::before{content:"• ";color:#9aa7b4}
+  .box.k-crc .hd{padding:3px 8px 2px} .box.k-crc .hd .s{font-size:9px}
+  .box.container>.crc{display:none}
+  /* list box (kind list): title, then one left-aligned line per item; clicking a line shows that item's details */
+  .box.k-list{justify-content:flex-start;align-items:stretch;padding:0} .box.k-list .hd{padding:3px 8px 2px} .box.k-list .hd .s{font-size:9px}
+  .box.k-list .items{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;text-align:left;border:0 solid;border-top-width:1.2px;border-color:inherit;position:relative;z-index:1;padding:2px 0}
+  .box.k-list .it{position:relative;padding:1px 18px 1px 14px;font:10.5px/1.3 ui-monospace,Menlo,monospace;color:#dbe6f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-left:2px solid transparent}
+  .box.k-list .it:hover{background:#ffffff14} .box.k-list .it.on{background:#ffffff26;border-left-color:#7cc4ff;color:#fff}
+  .box.container>.items{display:none}
+  /* every list line has a dot on its right: where its specter arrows leave from (lit when it has some) */
+  .box.k-list .it .dot{position:absolute;right:6px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#ffffff24;pointer-events:none}
+  .box.k-list .it.has .dot{background:#b9a6ff;box-shadow:0 0 0 2px #b9a6ff30} .box.k-list .it.on .dot{background:#efe9ff}
 
   /* resize levers (edit + select) */
   .lever{position:absolute;z-index:6;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
@@ -130,6 +151,9 @@
   path.wire.dimw{opacity:.13}
   path.wire.dashed{stroke-dasharray:7 4} path.wire.dotted{stroke-dasharray:2 3}
   path.wire.warn{stroke:#f85149 !important;stroke-dasharray:6 4}
+  path.wire.specter{stroke:#c4b5fd;stroke-width:1.8;stroke-dasharray:6 4;filter:drop-shadow(0 0 3px #a78bfa99)}
+  path.wire.sel{stroke-width:4;filter:drop-shadow(0 0 4px rgba(255,255,255,.6))}
+  .wlabel.spec{fill:#d8ccff}
   .wlabel.end{font-size:9px}
   .wlabel.dimw{opacity:.1}
   .wlabel.blue{fill:#8fbce6}
@@ -146,6 +170,12 @@
   .toolbar button:hover{border-color:#58a6ff;color:#9ecbff}
   .toolbar button:disabled{opacity:.38;cursor:default;border-color:#30363d;color:#e6edf3}
   .toolbar .sp{flex:1} .toolbar .hint{font-size:11px;color:#9aa7b4}
+  .tagdd{position:relative;display:inline-block}
+  .tagpanel{display:none;position:absolute;top:100%;left:0;margin-top:4px;z-index:60;min-width:250px;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:6px 4px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .tagpanel label{display:flex;gap:8px;align-items:center;padding:4px 10px;cursor:pointer;user-select:none;font-size:12px;color:#c9d4df;white-space:nowrap}
+  .tagpanel label:hover{background:#1c232d} .tagpanel label.off{opacity:.5}
+  .tagsamples{display:inline-flex;flex-direction:column;gap:0} .tagsample{display:block;overflow:visible}
+  .tagname{flex:1} .tagpanel small{color:#9aa7b4;font-size:11px;font-variant-numeric:tabular-nums}
   .toolbar .zoomgrp{display:flex;gap:6px;align-items:center}
   .toolbar .zoomgrp button{min-width:30px;padding:5px 8px;font-size:13px;line-height:1}
   .toolbar .zlabel{font-size:12px;color:#9aa7b4;min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
@@ -157,9 +187,15 @@
   .editonly select{background:#1c232d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 6px;font-size:12px}
   @media (pointer:coarse){.toolbar button{padding:9px 14px;font-size:13px}}
 
-  .layout{display:flex;flex:1;min-height:0}
-  .stage-wrap{flex:1;overflow:auto;padding:22px}
-  .detail{width:340px;flex:none;border-left:1px solid var(--line);background:#1c232d;padding:20px;overflow:auto;position:relative}
+  .layout{display:flex;flex-direction:column;flex:1;min-height:0}
+  .stage-wrap{flex:1;min-height:0;overflow:auto;padding:22px}
+  /* the details pane sits BELOW the canvas, at a fixed height (selecting something never moves the canvas):
+     title column on the left, the text on the right; one column on a narrow screen */
+  .detail{flex:none;height:clamp(150px,30vh,320px);box-sizing:border-box;border-top:1px solid var(--line);background:#1c232d;padding:16px 56px 16px 22px;overflow:auto;position:relative;
+    display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);column-gap:32px;align-content:start}
+  .detail>.dtag,.detail>h2,.detail>.lead,.detail>.edit-fields{grid-column:1}
+  .detail>.d-body{grid-column:2;grid-row:1/span 5;max-width:900px}
+  @media (max-width:700px){ .detail{grid-template-columns:minmax(0,1fr);height:clamp(130px,30vh,300px);padding-right:48px} .detail>.d-body{grid-column:1;grid-row:auto} }
   .detail .dtag{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
   .detail h2{margin:2px 0 2px;font-size:16px}
   .detail .lead{color:var(--muted);font-size:12.5px;margin:6px 0 12px}
@@ -178,13 +214,14 @@
   .d-close{position:absolute;top:8px;right:10px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);background:#11202a;color:var(--muted);border-radius:6px;font-size:17px;line-height:1;cursor:pointer;z-index:6}
   .d-close:hover{color:#fff;border-color:#58a6ff}
   .detail.collapsed{display:none}
-  .d-reopen{position:fixed;top:12px;right:12px;display:none;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);background:#11202a;color:#cfe2f5;border-radius:8px;font:600 12px/1 -apple-system,system-ui,sans-serif;cursor:pointer;z-index:60}
+  .d-reopen{position:fixed;bottom:12px;right:12px;display:none;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);background:#11202a;color:#cfe2f5;border-radius:8px;font:600 12px/1 -apple-system,system-ui,sans-serif;cursor:pointer;z-index:60}
   .d-reopen:hover{border-color:#58a6ff;color:#fff}
 
   /* expandable / nested boxes */
-  .box .boxexp{position:absolute;top:3px;right:3px;width:19px;height:19px;display:none;align-items:center;justify-content:center;
+  .box .boxexp,.box .boxsimp{position:absolute;top:3px;right:3px;width:19px;height:19px;display:none;align-items:center;justify-content:center;
     padding:0;font-size:12px;line-height:1;border-radius:5px;border:1px solid #ffffff44;background:#0e1116cc;color:inherit;cursor:pointer;z-index:5}
-  .box .boxexp:hover{border-color:#58a6ff;color:#9ecbff;background:#0d2030}
+  .box .boxsimp{right:25px;font-size:11px}
+  .box .boxexp:hover,.box .boxsimp:hover{border-color:#58a6ff;color:#9ecbff;background:#0d2030}
   .box.hassub{box-shadow:0 0 0 1.5px #ffffff26,0 3px 10px rgba(0,0,0,.45)}
   .box.multi.hassub{box-shadow:var(--deck),0 0 0 1.5px #ffffff26}
   /* an expanded box becomes a translucent container holding its sub-canvas at full size */
@@ -200,8 +237,18 @@
   .box.container.red{border-color:#f8514988;background:#2a12102e}
   .box.container:hover{box-shadow:0 0 0 1.5px #58a6ff66}
   .box.droptarget{box-shadow:0 0 0 3px #2dd4bf !important}   /* re-parent drop target while dragging */
-  .box.container>.boxexp{background:#161b22e6}
-  @media (pointer:coarse){.box .boxexp{width:26px;height:26px;font-size:14px}}
+  .box.container>.boxexp,.box.container>.boxsimp{background:#161b22e6}
+  @media (pointer:coarse){.box .boxexp,.box .boxsimp{width:26px;height:26px;font-size:14px} .box .boxsimp{right:33px}}
+  /* simplified windows: a draggable, resizable, closable window holding a small copy of this page */
+  .simwin{position:fixed;z-index:80;display:flex;flex-direction:column;min-width:320px;min-height:220px;resize:both;overflow:hidden;background:#0e1116;border:1px solid #58a6ff88;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+  .simbar{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;background:#11202a;border-bottom:1px solid #30363d;cursor:move;user-select:none;touch-action:none;font-size:12px;color:#cfe2f5}
+  .simtitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .simmeta{flex:1;color:#9aa7b4;white-space:nowrap}
+  .simclose{width:22px;height:22px;padding:0;border:1px solid #30363d;border-radius:5px;background:#1c232d;color:#e6edf3;font-size:14px;line-height:1;cursor:pointer}
+  .simclose:hover{border-color:#f85149;color:#ff7b72}
+  .simframe{flex:1;width:100%;border:0;background:#0e1116}
+  /* the page inside a simplified window: no title, no file / recording buttons */
+  body.embed .headinfo,body.embed #btnInfo,body.embed #btnSave,body.embed #btnReset,body.embed #btnExport,body.embed #btnSaveFile,body.embed #btnLog,body.embed #btnReplay,body.embed #btnImport,body.embed #btnEdit,body.embed .hint{display:none !important}
+  body.embed{padding-top:4px}
   #crumbBar{display:none;margin-top:8px;gap:6px;align-items:center;flex-wrap:wrap}
   #crumbBar.on{display:flex}
   #crumbBar .crumb{background:#1c232d;color:#cfe2f5;border:1px solid #30363d;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
@@ -223,7 +270,6 @@
     <button id="btnReset">Reset</button>
     <button id="btnExport">Export ⤓</button>
     <button id="btnSaveFile" title="Write this layout back to an .html file (Chrome/Edge; else downloads)">Save to file ⤓</button>
-    <button id="btnRec" title="Recording every user action for debugging — click to pause" style="border-color:#ff7b72aa;color:#ff7b72">⏺ Rec</button>
     <button id="btnLog" title="Download the recorded action log (JSONL)">Log ⤓</button>
     <button id="btnReplay" title="Replay a recorded session (.jsonl) from its starting state">Replay ⤒</button>
     <input type="file" id="fileReplay" accept=".jsonl,application/x-ndjson,application/json" style="display:none">
@@ -246,7 +292,7 @@
       <button id="btnRedo" title="Redo (⌘/Ctrl+⇧Z)" disabled>↷ Redo</button>
       <button id="btnCopyCfg" title="Copy the GRID/BOX/W config">Copy config</button>
     </span>
-    <span class="hint">layout auto-restores on reload (saved in this browser)</span>
+    <span class="hint"><span id="recStatus" style="color:#ff7b72">●</span> every action is recorded · layout auto-restores on reload</span>
   </div>
 </header>
 <div class="layout">
@@ -255,6 +301,7 @@
   <div class="stage" id="stage">
     <svg class="layer" id="grid"></svg>
     <svg class="layer" id="wires"></svg>
+    <svg class="layer" id="specters"></svg>
   </div>
   </div>
  </div>
@@ -281,13 +328,13 @@
    to the level that owns the box / wire. Keep this script DOM-free: daigram.mjs runs it in Node. */
 var DaigramCore=(function(){
 "use strict";
-const VERSION=1;
+const VERSION=2;   // 2: arrows are one flat root.W with ids and route (1: per-level sub.W, plain path/row)
 const BOX_CLS=["blue","red","db","multi","violet","yellow"], WIRE_STYLES=["blue","f1","f2","f3"],
       SIDES=["r","l","t","b"], ZONE_KINDS=["eks","edge","frame","boundary","lane"], TOOLS=["select","box","arrow","del"];
 /* ---- UML: box kinds (shapes), arrow kinds (presets of line + end markers), markers ---- */
 const BOX_KINDS=["box","class","interface","enum","datatype","object","component","artifact","package","node","note","actor","usecase",
   "state","action","initial","final","flowfinal","terminate","choice","junction","history","fork","send","accept","time",
-  "port","provided","required","lifeline"];
+  "port","provided","required","lifeline","crc","list"];
 const MARKERS=["none","arrow","open","triangle","diamond","fdiamond","circle","plus","cross"], LINES=["solid","dashed","dotted"];
 // head = marker at `to`, tail = marker at `from` (aggregation/composition: from = the whole, to = the part)
 const WIRE_KINDS={
@@ -333,6 +380,7 @@ const TYPES={
   marker:[v=>v===null||MARKERS.includes(v),"an arrow-end marker: "+MARKERS.join(" ")+" (null = the kind's default)"],
   line:[v=>v===null||LINES.includes(v),"a line pattern: "+LINES.join(" ")+" (null = the kind's default)"],
   rowOrNull:[v=>v===null||(Number.isInteger(v)&&v>=0),"a grid row (level-local), or null"],
+  itemOrNull:[v=>v===null||(Number.isInteger(v)&&v>=0),"a list box item (0-based index), or null for the box itself"],
   spans:[v=>v===null||(Array.isArray(v)&&v.every(p=>isCell(p)&&p[0]<=p[1])),"a list of [firstRow,lastRow] pairs relative to the box top, or null"],
   dividers:[v=>v===null||(Array.isArray(v)&&v.every(p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&p[0]>=1&&typeof p[1]==="string")),
     'a list of [row, label] pairs (row relative to the zone top, >= 1), e.g. [[3,"[else]"]], or null'],
@@ -357,27 +405,29 @@ function addBoxClasses(names){ for(const n of names)if(/^[A-Za-z][\w-]*$/.test(n
         effect:true = has an outside side effect (download, reload…) and is skipped on replay. ---- */
 const COMMANDS={
   addBox:{doc:"Add a box. Returns {fid}. parent = the box whose sub-canvas receives it (created if missing); omit for the root. id defaults to n0, n1, …",
-    args:{parent:"parent",id:"id",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"str",attrs:"texts",ops:"texts",abstract:"bool",acts:"spans",code:"str",
+    args:{parent:"parent",id:"id",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"str",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",items:"texts",abstract:"bool",acts:"spans",code:"str",
           col:"nat!",row:"nat!",cw:"pos!",ch:"pos!"}},
   moveBox:{doc:"Move a box within its level (new top-left cell).",args:{id:"fid!",col:"nat!",row:"nat!"}},
   resizeBox:{doc:"Set a box's whole cell rectangle within its level.",args:{id:"fid!",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!"}},
-  setBox:{doc:"Change a box's props: title n, subtitle s, classes cls, UML kind (shape), stereotype, attrs / ops (class compartments; state activities; enum literals; object slots), abstract, acts (lifeline activation bars), code listing. null removes.",
-    args:{id:"fid!",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"text",attrs:"texts",ops:"texts",abstract:"bool",acts:"spans",code:"text"}},
+  setBox:{doc:"Change a box's props: title n, subtitle s, classes cls, UML kind (shape), stereotype, attrs / ops (class compartments; state activities; enum literals; object slots), resp / collab (kind crc: a CRC card, shown while the box is collapsed; collab[i] = the collaborators of resp[i], comma-separated, \"\" for none), items (kind list: a list box, one clickable line per item, e.g. a class's methods; each item has its own details, see setDesc item), abstract, acts (lifeline activation bars), code listing. null removes.",
+    args:{id:"fid!",n:"str",s:"str",cls:"cls",kind:"boxKind",stereo:"text",attrs:"texts",ops:"texts",resp:"texts",collab:"texts",items:"texts",abstract:"bool",acts:"spans",code:"text"}},
   deleteBox:{doc:"Delete a box, its sub-canvas, and every wire touching it.",args:{id:"fid!"}},
-  reparentBox:{doc:"Move a box (with its subtree) into another level at (col,row). Wires that would then cross levels are dropped. Returns {fid}.",
+  reparentBox:{doc:"Move a box (with its subtree) into another level at (col,row). Arrows attached to it are kept: re-attached to its new path and stored at the level that now joins their two ends (an explicit path/row, being level-local, is dropped → auto-routed; a self-arrow that loses its row is deleted, counted in dropped). Returns {fid}.",
     args:{id:"fid!",parent:"parent!",col:"nat!",row:"nat!"}},
-  addSub:{doc:"Give a box an empty sub-canvas (makes it expandable).",args:{id:"fid!"}},
-  addWire:{doc:"Add an arrow from -> to (box paths). kind = UML arrow preset (generalization, composition, dependency, sync…); line/head/tail override it; fromLabel/toLabel = texts at the ends (multiplicity, role). Auto-routed unless path or row is given: path = free cells, local to the level, from next to `from` to next to `to`; row = a horizontal arrow on that row between two side-by-side boxes (sequence message; from = to: a self-message). path/row need both boxes in the same level. Returns {level,nth}.",
-    args:{from:"fid!",to:"fid!",kind:"wireKind",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
-          path:"path",row:"rowOrNull",fromSide:"side",toSide:"side"}},
-  setWire:{doc:"Change an arrow, identified by from/to (+ nth when several share both ends). null clears path / sides.",
-    args:{from:"fid!",to:"fid!",nth:"nat",kind:"wireKind",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
-          path:"path",row:"rowOrNull",fromSide:"side",toSide:"side"}},
-  deleteWire:{doc:"Delete an arrow (from/to, + nth).",args:{from:"fid!",to:"fid!",nth:"nat"}},
+  setOpenSize:{doc:"Set the EXPANDED size of a box with a sub-canvas: cw x ch = the drawing area inside it (cells), separate from its collapsed cw/ch. col/row optionally move the box. The sub-canvas is then shown at its own coordinates (not re-centred), so drawing inside never shifts what is there; the first call re-bases existing content to (0,0).",
+    args:{id:"fid!",cw:"pos!",ch:"pos!",col:"nat",row:"nat"}},
+  addSub:{doc:"Give a box an empty sub-canvas (makes it expandable), with an 8x5 drawing area when expanded (see setOpenSize).",args:{id:"fid!"}},
+  addWire:{doc:"Add an arrow from -> to (box paths). kind = UML arrow preset (generalization, composition, dependency, sync…); tag = a free keyword (e.g. calls) the page can show / hide arrows by (see showTag); line/head/tail override it; fromLabel/toLabel = texts at the ends (multiplicity, role). Auto-routed unless path or row is given: path = free cells, local to the level, from next to `from` to next to `to`; row = a horizontal arrow on that row between two side-by-side boxes (sequence message; from = to: a self-message). path/row (the arrow's route) need both boxes in the same level; the route remembers that level. An arrow is its own entity, not stored in a level: it has an id (default w0, w1, …) that stays the same wherever its boxes move. Returns {id,level (the lowest box holding both ends),nth}. fromItem / toItem (0-based) attach an end to one item of a list box instead of the box: a SPECTER arrow. It leaves from the dot at the right of that item, is hidden until the item (or the arrow) is selected, is always auto-routed (no path / row), and is routed apart from the normal arrows: it neither blocks them nor is blocked by them, only by boxes.",
+    args:{id:"id",from:"fid!",to:"fid!",kind:"wireKind",tag:"str",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
+          path:"path",row:"rowOrNull",fromSide:"side",toSide:"side",fromItem:"itemOrNull",toItem:"itemOrNull"}},
+  setWire:{doc:"Change an arrow, identified by its id (or by from/to, + nth when several share both ends). null clears path / row / sides.",
+    args:{id:"id",from:"fid",to:"fid",nth:"nat",kind:"wireKind",tag:"text",label:"str",fromLabel:"str",toLabel:"str",style:"style",line:"line",head:"marker",tail:"marker",
+          path:"path",row:"rowOrNull",fromSide:"side",toSide:"side",fromItem:"itemOrNull",toItem:"itemOrNull"}},
+  deleteWire:{doc:"Delete an arrow (its id, or from/to + nth).",args:{id:"id",from:"fid",to:"fid",nth:"nat"}},
   addZone:{doc:"Add a grouping rectangle to a level. Returns {index}.",args:{parent:"parent",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!",label:"str",kind:"zoneKind",dividers:"dividers"}},
   setZone:{doc:"Change a zone (by index within its level).",args:{parent:"parent",index:"nat!",col:"nat",row:"nat",cw:"pos",ch:"pos",label:"str",kind:"zoneKind",dividers:"dividers"}},
   deleteZone:{doc:"Delete a zone (by index within its level).",args:{parent:"parent",index:"nat!"}},
-  setDesc:{doc:"Set details-pane text for a box (cat, d, pts, eg, code); null removes a field.",args:{id:"fid!",cat:"text",d:"text",pts:"texts",eg:"text",code:"text"}},
+  setDesc:{doc:"Set details-pane text (cat, d, pts, eg, code) for a box (id) or an arrow (wire = its id); null removes a field. With item (0-based index into a list box's items) it sets that item's own details instead. An arrow's details travel with the arrow.",args:{id:"fid",wire:"id",item:"nat",cat:"text",d:"text",pts:"texts",eg:"text",code:"text"}},
   addFlow:{doc:"Add a named flow highlight (nodes = box paths).",args:{label:"str!",nodes:"fids!"}},
   deleteFlow:{doc:"Delete a flow by label.",args:{label:"str!"}},
   growGrid:{doc:"Grow a level's grid; left/top also shift its content right/down.",args:{parent:"parent",right:"nat",bottom:"nat",left:"nat",top:"nat"}},
@@ -390,7 +440,10 @@ const COMMANDS={
   collapseAll:{view:true,doc:"Collapse everything.",args:{}},
   setMode:{view:true,doc:"Enter / leave edit mode.",args:{edit:"bool!"}},
   setTool:{view:true,doc:"Pick the edit tool.",args:{tool:"tool!"}},
-  select:{view:true,doc:"Pin a visible box (details pane + highlight); null clears.",args:{id:"fidOrNull!"}},
+  select:{view:true,doc:"Pin a visible box (details pane + highlight); id null clears. item (0-based) pins one line of a list box: the details pane then shows that item, and its specter arrows appear. wire (an arrow id, instead of id) pins a shown arrow: its details, its two ends highlighted.",args:{id:"fidOrNull",item:"nat",wire:"id"}},
+  showTag:{view:true,doc:"Show or hide every arrow carrying this tag (view only, not saved in the model). Untagged arrows are always shown.",args:{tag:"str!",on:"bool!"}},
+  simplify:{view:true,doc:"Open a window with a simplified copy: this box (a shrunk box stays a plain box; an expanded one brings its inside arrows) and everything an arrow connects it to (any depth, even inside collapsed boxes), brought together, relative positions kept, arrows auto-routed. Closable; opens once per box.",args:{id:"fid!"}},
+  closeSimplify:{view:true,doc:"Close the simplified window of a box (id), or all of them (no id).",args:{id:"fid"}},
   showFlow:{view:true,doc:"Highlight a named flow.",args:{label:"str!"}},
   zoom:{view:true,doc:"Set the zoom factor (0.1 - 3).",args:{zoom:"num!"}},
   fit:{view:true,doc:"Turn auto-fit on / off.",args:{on:"bool!"}},
@@ -405,16 +458,19 @@ const COMMANDS={
   saveToFile:{view:true,effect:true,doc:"Write the layout into an .html file.",args:{}},
   copyConfig:{view:true,effect:true,doc:"Copy the GRID/BOX/W config to the clipboard.",args:{}},
   downloadLog:{view:true,effect:true,doc:"Download the recording as JSONL.",args:{}},
-  record:{view:true,effect:true,doc:"Pause / resume recording.",args:{on:"bool!"}},
   reset:{view:true,effect:true,doc:"Forget the saved layout and reload the page.",args:{}},
 };
 const QUERIES={
   commands:{doc:"This catalog: every command and query with its fields.",args:{}},
   tree:{doc:"The whole model, serialized.",args:{}},
-  level:{doc:"The boxes, wires and zones of one level (box paths + local cells).",args:{parent:"parent"}},
+  level:{doc:"The boxes, wires and zones of one level (box paths + local cells). Its wires are the arrows whose lowest common box is this level.",args:{parent:"parent"}},
+  wires:{doc:"Every arrow: id, from, to, nth (among arrows with the same ends), level (the lowest box holding both ends), its props and route.",args:{}},
   box:{doc:"One box: geometry, props, whether it has a sub-canvas.",args:{id:"fid!"}},
   free:{doc:"Is a cell rectangle free in a level?",args:{parent:"parent",col:"nat!",row:"nat!",cw:"pos!",ch:"pos!",except:"id"}},
+  tags:{doc:"The arrow tags in use, with how many arrows carry each ({tags:{calls:12,…}, untagged:n}). Hide / show them with the showTag command.",args:{}},
+  simplify:{doc:"A small model of one box and everything an arrow connects it to (any depth, even inside collapsed boxes), each neighbour inside its parent boxes (the box itself counts its inside arrows only when it is in `expanded`; a shrunk box stays a plain box), positions kept in relative order but squeezed together. Returns {root, focus, expanded, neighbours, arrows}; the page shows it in a window (command simplify). expanded = the boxes you currently have open (their layout orders the neighbours).",args:{id:"fid!",expanded:"fids"}},
   hash:{doc:"Stable hash of the model (used to check replays).",args:{}},
+  routes:{doc:"Route every arrow of the expanded view (all:true = everything open), as the page draws it: per arrow its cells and sides; warn = no path around the boxes (drawn red). hidden: arrow tags switched off. specters:true adds the specter arrows (specter:true), each routed as when its first item end is selected; their item rows are estimated from the page's line metrics.",args:{expanded:"fids",all:"bool",hidden:"texts",specters:"bool"}},
   layout:{doc:"The expanded view for a set of expanded boxes (all:true = everything): flattened box rects, zones, and any overlapping box pairs (should be none).",args:{expanded:"fids",all:"bool"}},
   view:{view:true,doc:"Live page only: mode, tool, zoom, expanded boxes, displayed geometry, red (unroutable) arrows, recording status.",args:{}},
 };
@@ -440,7 +496,7 @@ function catalog(){ const out={commands:{},queries:{},types:{}};
 /* ---- tree helpers ---- */
 function normDiag(d,g){ g=g||{cell:64,gap:5};
   d.GRID=d.GRID||{cols:14,rows:9,cell:g.cell||64,gap:g.gap!==undefined?g.gap:5};
-  d.BOX=d.BOX||{}; d.W=d.W||[]; d.ZONES=d.ZONES||[]; d.DESC=d.DESC||{}; d.FLOWS=d.FLOWS||[]; return d; }
+  d.BOX=d.BOX||{}; d.ZONES=d.ZONES||[]; d.DESC=d.DESC||{}; d.FLOWS=d.FLOWS||[]; return d; }
 const join=(pre,id)=>pre?pre+"/"+id:id;
 const inSub=fid=>f=>f===fid||f.indexOf(fid+"/")===0;
 function boxByFid(root,fid){ const p=String(fid).split("/"); let b=root.BOX[p[0]];
@@ -449,38 +505,73 @@ function parentOf(root,fid){ const p=String(fid).split("/"), id=p.pop(), pf=p.jo
   return {pf,id,diag:pf?((boxByFid(root,pf)||{}).sub||null):root}; }
 function allSubFids(D,prefix,out){ D=normDiag(D); for(const id in D.BOX){ const b=D.BOX[id];
   if(b.sub){ out.push(prefix+id); allSubFids(b.sub,prefix+id+"/",out); } } return out; }
-function walkWires(root,fn){ (function walk(D,pre){ D=normDiag(D,root.GRID);   // fn(D, i, fullFrom, fullTo, levelPrefix); iterates backwards (safe to splice)
-  for(let i=D.W.length-1;i>=0;i--){ const w=D.W[i]; fn(D,i,join(pre,w.from),join(pre,w.to),pre); }
-  for(const k in D.BOX)if(D.BOX[k].sub)walk(D.BOX[k].sub,join(pre,k)); })(root,""); }
 const overlaps=(a,b)=>a.col<b.col+b.cw&&a.col+a.cw>b.col&&a.row<b.row+b.ch&&a.row+a.ch>b.row;
 function hitSibling(D,r,except){ for(const k in D.BOX){ if(k===except)continue; if(overlaps(r,D.BOX[k]))return k; } return null; }
 const touches=(b,c,r)=>(r>=b.row&&r<b.row+b.ch&&(c===b.col-1||c===b.col+b.cw))||(c>=b.col&&c<b.col+b.cw&&(r===b.row-1||r===b.row+b.ch));
 function fitGrid(D,r){ D.GRID.cols=Math.max(D.GRID.cols,r.col+r.cw); D.GRID.rows=Math.max(D.GRID.rows,r.row+r.ch); }
 function freeId(D,base){ let i=0; while(D.BOX[base+i])i++; return base+i; }
 function uniqueId(D,id){ while(D.BOX[id])id+="_"; return id; }
-// A wire lives at the common-ancestor level of its two ends, with from/to relative to that level.
-function commonDepth(from,to){ const fp=from.split("/"),tp=to.split("/"); let i=0;
-  while(i<fp.length-1&&i<tp.length-1&&fp[i]===tp[i])i++; return i; }
-function splitAt(from,to,d){ const fp=from.split("/"),tp=to.split("/");
-  return {anc:fp.slice(0,d).join("/"),lf:fp.slice(d).join("/"),lt:tp.slice(d).join("/")}; }
+/* ---- arrows ----
+   An arrow is its own entity: root.W is ONE flat list of {id, from, to (full box paths), props…, route?}. It is not
+   stored in any level. Where it is drawn follows from its ends (the lowest box holding both: commonAncestor).
+   route = an optional hand-made layout {level, path|row}: its cells are in the coordinates of ONE level, the box
+   (fid, "" = root) that holds both ends as direct children. It is only valid while that is true (dropStaleRoutes). */
+const parentFid=f=>f.indexOf("/")<0?"":f.slice(0,f.lastIndexOf("/")), lastId=f=>f.slice(f.lastIndexOf("/")+1);
+function commonAncestor(from,to){ const fp=from.split("/"),tp=to.split("/"); let i=0;
+  while(i<fp.length-1&&i<tp.length-1&&fp[i]===tp[i])i++; return fp.slice(0,i).join("/"); }
+const routeOk=w=>!!w.route&&parentFid(w.from)===w.route.level&&parentFid(w.to)===w.route.level;
+// A self-arrow is only drawable on its row: one whose route went stale is deleted, not kept unroutable. Returns how many.
+function dropStaleRoutes(root){ let gone=0;
+  for(let i=root.W.length-1;i>=0;i--){ const w=root.W[i]; if(!w.route||routeOk(w))continue;
+    if(w.from===w.to){ root.W.splice(i,1); gone++; } else delete w.route; }
+  return gone; }
+function freeWireId(used){ let i=0; while(used.has("w"+i))i++; return "w"+i; }
+// Fold a wire's old plain path / row (level-local, from the level `lv` that stored it) into route.
+function liftRoute(w,lv){ if(w.path===undefined&&w.row===undefined)return w;
+  const rt={level:lv}; if(w.path)rt.path=clonePath(w.path); if(w.row!==undefined)rt.row=w.row; delete w.path; delete w.row; if(!w.route)w.route=rt; return w; }
+/* Make a root's arrows the flat list: pull any sub.W (an older model kept arrows per level, from/to relative to it) up
+   into root.W with full paths, fold path/row into route, give every arrow a unique id. Idempotent. */
+function flattenWires(root){ root.W=root.W||[];
+  root.W.forEach(w=>liftRoute(w,""));
+  (function walk(D,pre){ for(const k in D.BOX){ const b=D.BOX[k]; if(!b.sub)continue; const S=b.sub, p=join(pre,k);
+      if(S.W){ for(const w of S.W){ const o=liftRoute(Object.assign({},w),p); o.from=join(p,w.from); o.to=join(p,w.to); root.W.push(o); } delete S.W; }
+      walk(S,p); } })(root,"");
+  const used=new Set(); for(const w of root.W){ if(w.id&&!used.has(w.id))used.add(w.id); else delete w.id; }
+  root.W.forEach((w,i)=>{ if(w.id)return; const id=freeWireId(used); used.add(id); root.W[i]=Object.assign({id},w); }); }   // id first, so a file reads "id, from, to, …"
+function normRoot(root){ normDiag(root); flattenWires(root); dropStaleRoutes(root); return root; }
 
 /* ---- (de)serialization ---- */
 function clonePath(p){return p?p.map(a=>[a[0],a[1]]):p;}
-function serializeDiagram(D,g){ D=normDiag(D,g); const boxes={};
-  for(const id in D.BOX){const b=D.BOX[id];const c={...b};if(b.sub)c.sub=serializeDiagram(b.sub,g||D.GRID);boxes[id]=c;}
-  return{grid:{...D.GRID},boxes,wires:D.W.map(w=>({...w,path:clonePath(w.path)})),
+const cloneWire=w=>{ const o={...w}; if(w.desc)o.desc=JSON.parse(JSON.stringify(w.desc)); if(w.route){ o.route={...w.route}; if(w.route.path)o.route.path=clonePath(w.route.path); } return o; };
+function serializeLevel(D,g){ D=normDiag(D,g); const boxes={};
+  for(const id in D.BOX){const b=D.BOX[id];const c={...b};if(b.sub)c.sub=serializeLevel(b.sub,g||D.GRID);boxes[id]=c;}
+  return{grid:{...D.GRID},boxes,
     zones:D.ZONES.map(z=>({...z})),desc:{...D.DESC},flows:D.FLOWS.map(f=>({...f,nodes:(f.nodes||[]).slice()}))};}
-function buildDiagram(s){const D=normDiag({});
-  D.GRID={...s.grid};D.W=(s.wires||[]).map(w=>({...w,path:clonePath(w.path)}));
+// The whole model: the levels, and ONE flat list of arrows at the top (a sub-canvas has none of its own).
+function serializeDiagram(D,g){ const o=serializeLevel(D,g), top={grid:o.grid,boxes:o.boxes,wires:(D.W||[]).map(cloneWire)}; delete o.grid; delete o.boxes; return Object.assign(top,o); }
+function buildDiagram(s){ return normRoot(buildLevel(s)); }
+function buildLevel(s){const D=normDiag({});
+  D.GRID={...s.grid}; if(s.wires)D.W=s.wires.map(cloneWire);   // a sub-canvas of an older file may still carry wires: normRoot lifts them
   D.ZONES=(s.zones||[]).map(z=>({...z}));D.DESC={...(s.desc||{})};D.FLOWS=(s.flows||[]).map(f=>({...f,nodes:(f.nodes||[]).slice()}));
-  D.BOX={};for(const id in(s.boxes||{})){const b={...s.boxes[id]};if(b.sub)b.sub=buildDiagram(b.sub);D.BOX[id]=b;}
+  D.BOX={};for(const id in(s.boxes||{})){const b={...s.boxes[id]};if(b.sub)b.sub=buildLevel(b.sub);D.BOX[id]=b;}
   return D;}
 function stateRoot(st){ return st.root?st.root:(st.boxes?{grid:st.grid,boxes:st.boxes,wires:st.wires,zones:st.zones}:null); }
 function stable(v){ if(Array.isArray(v))return "["+v.map(stable).join(",")+"]";
   if(v&&typeof v==="object")return "{"+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}";
   return JSON.stringify(v); }
-function hash(root){ const s=stable(serializeDiagram(root)); let h=0x811c9dc5;   // FNV-1a 32
+function fnv(s){ let h=0x811c9dc5;   // FNV-1a 32
   for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;} return ("0000000"+h.toString(16)).slice(-8); }
+function hash(root){ return fnv(stable(serializeDiagram(root))); }
+/* The hash a VERSION 1 engine gave this model, so its recordings still replay: every level carries its own wires
+   (from/to relative to it, plain path/row, no id). Each arrow goes to its commonAncestor level, in list order. */
+function serializeV1(root){ const o=serializeLevel(root), per={};
+  for(const w of root.W){ const lv=commonAncestor(w.from,w.to), cut=lv?lv.length+1:0, v={...w,from:w.from.slice(cut),to:w.to.slice(cut)};
+    delete v.id; delete v.route; if(w.route){ if(w.route.path)v.path=clonePath(w.route.path); if(w.route.row!==undefined)v.row=w.route.row; }
+    (per[lv]=per[lv]||[]).push(v); }
+  (function walk(L,pre){ L.wires=per[pre]||[]; for(const k in L.boxes)if(L.boxes[k].sub)walk(L.boxes[k].sub,join(pre,k)); })(o,"");
+  return o; }
+// The hash to compare a recording against: v is the VERSION in its session header (absent = 1).
+function hashFor(root,v){ return (v||1)<2?fnv(stable(serializeV1(root))):hash(root); }
 /* The CONFIG literals for a model, and splicing them into a page's source (keeps the markers). */
 function configText(root){ return "let GRID="+JSON.stringify(root.GRID)+";\nlet BOX="+JSON.stringify(root.BOX)+";\nlet W="+JSON.stringify(root.W)+
   ";\nlet ZONES="+JSON.stringify(root.ZONES)+";\nlet DESC="+JSON.stringify(root.DESC)+";\nlet FLOWS="+JSON.stringify(root.FLOWS)+";"; }
@@ -508,27 +599,53 @@ function checkPath(D,lf,lt,path){
   if(!touches(A,path[0][0],path[0][1]))fail('path must start on a cell next to "'+lf+'"');
   const z=path[path.length-1]; if(!touches(B,z[0],z[1]))fail('path must end on a cell next to "'+lt+'"');
 }
-function findWire(root,from,to,nth){ nth=nth||0;
-  for(let d=commonDepth(from,to);d>=0;d--){ const s=splitAt(from,to,d), D=s.anc?(boxByFid(root,s.anc)||{}).sub:root; if(!D||!D.W)continue;
-    let k=0; for(let i=0;i<D.W.length;i++){ const w=D.W[i]; if(w.from===s.lf&&w.to===s.lt){ if(k===nth)return Object.assign({D,i,w},s); k++; } } }
-  fail("no wire "+from+" -> "+to+(nth?" #"+nth:"")); }
+// An arrow by its id, or by from/to (+ nth among the arrows sharing both ends, in list order).
+function needWire(root,c){
+  if(c.id!==undefined){ const w=root.W.find(x=>x.id===c.id); if(!w)fail('no wire "'+c.id+'"'); return w; }
+  if(c.from===undefined||c.to===undefined)fail("give the arrow's id, or its from and to");
+  const nth=c.nth||0, hits=root.W.filter(w=>w.from===c.from&&w.to===c.to);
+  if(nth>=hits.length)fail("no wire "+c.from+" -> "+c.to+(nth?" #"+nth:"")); return hits[nth]; }
 // Optional fields: "", null and false remove the field (the model stays minimal and backward compatible).
-const WIRE_PROPS=["kind","label","fromLabel","toLabel","style","line","head","tail","path","row","fromSide","toSide"];
-const BOX_PROPS=["kind","stereo","attrs","ops","abstract","acts","code"];
+const WIRE_PROPS=["kind","tag","label","fromLabel","toLabel","style","line","head","tail","fromSide","toSide","fromItem","toItem"], ROUTE_ARGS=["path","row"];
+// A specter arrow has (at least) one end on a list box item. It is drawn only while that item is selected and is routed on its own.
+const isSpecter=w=>w.fromItem!==undefined||w.toItem!==undefined;   // path / row (command args) live in w.route
+const BOX_PROPS=["kind","stereo","attrs","ops","resp","collab","items","abstract","acts","code","ecw","ech"];   // ecw/ech: expanded drawing area (setOpenSize)
+const OPEN_DEFAULT=[8,5];
 const copyVal=v=>Array.isArray(v)?JSON.parse(JSON.stringify(v)):v;
 function setProps(o,c,keys){ for(const k of keys)if(c[k]!==undefined){ const v=c[k];
   if(v===null||v===""||v===false||(k==="kind"&&(v==="box"||v==="flow")))delete o[k]; else o[k]=copyVal(v); } }
-const setWireFields=(w,c)=>setProps(w,c,WIRE_PROPS);
+// Apply a command's path / row to a wire: they are the wire's route, whose level is the box holding both ends.
+function applyRoute(w,c){ if(c.path===undefined&&c.row===undefined)return;
+  const rt=Object.assign({},w.route);
+  if(c.path!==undefined){ if(c.path===null)delete rt.path; else rt.path=copyVal(c.path); }
+  if(c.row!==undefined){ if(c.row===null)delete rt.row; else rt.row=c.row; }
+  if(rt.path||rt.row!==undefined)w.route=Object.assign({level:parentFid(w.from)},rt,{level:parentFid(w.from)}); else delete w.route; }
 function checkRow(D,lf,lt,row){
   const A=D.BOX[lf],B=D.BOX[lt]; if(!A||!B)fail("row is only allowed between two boxes of the same level");
   const rc=rowCells(A,B,row); if(!rc)fail('"'+lf+'" and "'+lt+'" overlap in columns — a row arrow needs them side by side');
   for(const[x,r]of [[A,row],[B,rc.endRow]])if(r<x.row||r>=x.row+x.ch)fail("row "+r+" is outside box rows "+x.row+"-"+(x.row+x.ch-1));
   for(const[c,r] of rc.cells)for(const k in D.BOX){ const o=D.BOX[k];
+    if(o.kind==="lifeline"&&r>o.row&&r<o.row+o.ch&&c>=o.col&&c<o.col+o.cw)continue;   // a lifeline is see-through below its head: messages cross it
     if(c>=o.col&&c<o.col+o.cw&&r>=o.row&&r<o.row+o.ch)fail("row arrow cell ["+c+","+r+'] is inside box "'+k+'"'); }
 }
-function checkWireGeom(D,lf,lt,w){ if(w.path&&w.row!==undefined)fail("give either path or row, not both");
-  if(lf===lt&&w.row===undefined)fail("an arrow to itself needs row (a self-message)");
-  if(w.path)checkPath(D,lf,lt,w.path); if(w.row!==undefined)checkRow(D,lf,lt,w.row); }
+function checkSpecter(root,w){
+  for(const [e,k] of [["from","fromItem"],["to","toItem"]])if(w[k]!==undefined){ const b=boxByFid(root,w[e]);
+    if(b.kind!=="list")fail('"'+w[e]+'" is not a list box: only a list box item can be the end of a specter arrow');
+    if(!b.items||w[k]>=b.items.length)fail('"'+w[e]+'" has no item '+w[k]); }
+  if(w.route)fail("a specter arrow (to or from a list item) is always auto-routed: give no path or row");
+  if(w.from===w.to&&(w.fromItem===undefined||w.toItem===undefined||w.fromItem===w.toItem))fail("a specter arrow inside one box must join two different items of it"); }
+function checkWireGeom(root,w){ if(isSpecter(w))return checkSpecter(root,w);
+  const rt=w.route||{};
+  if(rt.path&&rt.row!==undefined)fail("give either path or row, not both");
+  if(w.from===w.to&&rt.row===undefined)fail("an arrow to itself needs row (a self-message)");
+  if(!rt.path&&rt.row===undefined)return;
+  const lv=parentFid(w.from), lf=lastId(w.from), lt=lastId(w.to);
+  if(lv!==parentFid(w.to)||(lv&&!(boxByFid(root,lv)||{}).sub))fail(rt.path?"a path is only allowed between two boxes of the same level":"row is only allowed between two boxes of the same level");
+  const D=lv?normDiag(boxByFid(root,lv).sub,root.GRID):root;
+  if(rt.path)checkPath(D,lf,lt,rt.path); else checkRow(D,lf,lt,rt.row); }
+// Shift the hand-made routes of one level (a box fid, "" = root) when its cells move; rows follow the boxes.
+function shiftRoutes(root,level,dc,dr){ if(!dc&&!dr)return;
+  for(const w of root.W)if(w.route&&w.route.level===level){ if(w.route.path)w.route.path=w.route.path.map(([c,r])=>[c+dc,r+dr]); if(w.route.row!==undefined)w.route.row+=dr; } }
 function needZone(D,i){ if(i>=D.ZONES.length)fail("no zone #"+i+" (the level has "+D.ZONES.length+")"); return D.ZONES[i]; }
 function remapFlows(root,fn){ root.FLOWS.forEach(f=>{ f.nodes=(f.nodes||[]).map(fn).filter(n=>n!==null); }); }
 
@@ -543,9 +660,13 @@ const OPS={
     checkFree(p.diag,r,p.id); b.col=r.col; b.row=r.row; fitGrid(p.diag,r); },
   resizeBox(root,c){ const b=needBox(root,c.id), p=parentOf(root,c.id), r={col:c.col,row:c.row,cw:c.cw,ch:c.ch};
     checkFree(p.diag,r,p.id); Object.assign(b,r); fitGrid(p.diag,r); },
-  setBox(root,c){ const b=needBox(root,c.id); setProps(b,c,BOX_PROPS); if(c.n!==undefined)b.n=c.n; if(c.s!==undefined)b.s=c.s; if(c.cls!==undefined)b.cls=c.cls; },
+  setBox(root,c){ const b=needBox(root,c.id); setProps(b,c,BOX_PROPS); if(c.n!==undefined)b.n=c.n; if(c.s!==undefined)b.s=c.s; if(c.cls!==undefined)b.cls=c.cls;
+    // a specter arrow whose item is gone (fewer items, or no longer a list box) is deleted with it
+    const gone=(w,e,k)=>w[k]!==undefined&&w[e]===c.id&&(b.kind!=="list"||!b.items||w[k]>=b.items.length); let dropped=0;
+    for(let i=root.W.length-1;i>=0;i--){ const w=root.W[i]; if(gone(w,"from","fromItem")||gone(w,"to","toItem")){ root.W.splice(i,1); dropped++; } }
+    return dropped?{dropped}:undefined; },
   deleteBox(root,c){ needBox(root,c.id); const p=parentOf(root,c.id), gone=inSub(c.id);
-    walkWires(root,(D,i,f,t)=>{ if(gone(f)||gone(t))D.W.splice(i,1); });
+    for(let i=root.W.length-1;i>=0;i--)if(gone(root.W[i].from)||gone(root.W[i].to))root.W.splice(i,1);
     delete p.diag.BOX[p.id]; if(p.diag.DESC)delete p.diag.DESC[p.id];
     remapFlows(root,n=>gone(n)?null:n); return {fid:c.id}; },
   reparentBox(root,c){ const b=needBox(root,c.id), src=parentOf(root,c.id), inMoved=inSub(c.id);
@@ -553,47 +674,71 @@ const OPS={
     const tb=c.parent?needBox(root,c.parent):null, td=c.parent?(tb.sub?normDiag(tb.sub,root.GRID):null):root, r={col:c.col,row:c.row,cw:b.cw,ch:b.ch};
     if(td===src.diag){ checkFree(td,r,src.id); b.col=r.col; b.row=r.row; fitGrid(td,r); return {fid:c.id}; }   // same level: plain move, wires kept
     if(td)checkFree(td,r,null);
-    // only wires wholly inside the moved subtree's own levels survive; anything crossing (or pointing into it from above) is dropped
-    walkWires(root,(D,i,f,t,pre)=>{ const fi=inMoved(f),ti=inMoved(t); if(fi!==ti||(fi&&ti&&!inMoved(pre)))D.W.splice(i,1); });
     const desc=src.diag.DESC&&src.diag.DESC[src.id];
     delete src.diag.BOX[src.id]; if(src.diag.DESC)delete src.diag.DESC[src.id];
     const L=td||(tb.sub=normDiag({},root.GRID)), nid=uniqueId(L,src.id);
     b.col=r.col; b.row=r.row; L.BOX[nid]=b; if(desc)L.DESC[nid]=desc; fitGrid(L,r);
-    const fid=join(c.parent,nid); remapFlows(root,n=>inMoved(n)?fid+n.slice(c.id.length):n);
-    return {fid}; },
-  addSub(root,c){ const b=needBox(root,c.id); if(b.sub)fail('box "'+c.id+'" already has a sub-canvas'); b.sub=normDiag({},root.GRID); },
+    const fid=join(c.parent,nid), moved=n=>inMoved(n)?fid+n.slice(c.id.length):n; remapFlows(root,moved);
+    // arrows are not stored in a level: just re-point the ends. A route stays only if both ends moved together (its level moves with them).
+    let rewired=0;
+    for(const w of root.W){ const f=moved(w.from), t=moved(w.to); if(f===w.from&&t===w.to)continue;
+      if(!(inMoved(w.from)&&inMoved(w.to)))rewired++; else if(w.route)w.route.level=moved(w.route.level);
+      w.from=f; w.to=t; }
+    const dropped=dropStaleRoutes(root);
+    return dropped?{fid,rewired,dropped}:{fid,rewired}; },
+  addSub(root,c){ const b=needBox(root,c.id); if(b.sub)fail('box "'+c.id+'" already has a sub-canvas'); b.sub=normDiag({},root.GRID); b.ecw=OPEN_DEFAULT[0]; b.ech=OPEN_DEFAULT[1]; },
+  setOpenSize(root,c){ const b=needBox(root,c.id); if(!b.sub)fail('box "'+c.id+'" has no sub-canvas (addSub first)');
+    const S=normDiag(b.sub,root.GRID); let shift=[0,0];
+    if(c.col!==undefined||c.row!==undefined){ const p=parentOf(root,c.id), r={col:c.col!==undefined?c.col:b.col,row:c.row!==undefined?c.row:b.row,cw:b.cw,ch:b.ch};
+      checkFree(p.diag,r,p.id); b.col=r.col; b.row=r.row; fitGrid(p.diag,r); }
+    if(!b.ecw){   // auto-fit → sized: re-base the content to (0,0) so switching to "own coordinates" moves nothing on screen
+      let mc=Infinity,mr=Infinity; for(const k in S.BOX){mc=Math.min(mc,S.BOX[k].col);mr=Math.min(mr,S.BOX[k].row);} S.ZONES.forEach(z=>{mc=Math.min(mc,z.col);mr=Math.min(mr,z.row);});
+      if(isFinite(mc)&&(mc||mr)){ for(const k in S.BOX){S.BOX[k].col-=mc;S.BOX[k].row-=mr;} S.ZONES.forEach(z=>{z.col-=mc;z.row-=mr;});
+        shiftRoutes(root,c.id,-mc,-mr); shift=[-mc,-mr]; } }
+    b.ecw=c.cw; b.ech=c.ch; S.GRID.cols=Math.max(S.GRID.cols,c.cw); S.GRID.rows=Math.max(S.GRID.rows,c.ch);
+    return {rebased:shift}; },
   addWire(root,c){ needBox(root,c.from); needBox(root,c.to);
-    const s=splitAt(c.from,c.to,commonDepth(c.from,c.to)), D=s.anc?normDiag(boxByFid(root,s.anc).sub,root.GRID):root;
-    const w={from:s.lf,to:s.lt}; setWireFields(w,c); checkWireGeom(D,s.lf,s.lt,w);
-    const nth=D.W.filter(x=>x.from===s.lf&&x.to===s.lt).length; D.W.push(w);
-    return {level:s.anc,nth}; },
-  setWire(root,c){ const f=findWire(root,c.from,c.to,c.nth), w=Object.assign({},f.w);
-    setWireFields(w,c); checkWireGeom(f.D,f.lf,f.lt,w); for(const k in f.w)delete f.w[k]; Object.assign(f.w,w); },
-  deleteWire(root,c){ const f=findWire(root,c.from,c.to,c.nth); f.D.W.splice(f.i,1); },
+    const id=c.id!==undefined?c.id:freeWireId(new Set(root.W.map(x=>x.id))); if(root.W.some(x=>x.id===id))fail('a wire "'+id+'" already exists');
+    const w={id,from:c.from,to:c.to}; setProps(w,c,WIRE_PROPS); applyRoute(w,c); checkWireGeom(root,w);
+    const nth=root.W.filter(x=>x.from===w.from&&x.to===w.to).length; root.W.push(w);
+    return {id,level:commonAncestor(c.from,c.to),nth}; },
+  setWire(root,c){ const old=needWire(root,c), w=Object.assign({},old);
+    setProps(w,c,WIRE_PROPS); applyRoute(w,c); checkWireGeom(root,w); for(const k in old)delete old[k]; Object.assign(old,w); return {id:w.id}; },
+  deleteWire(root,c){ const w=needWire(root,c); root.W.splice(root.W.indexOf(w),1); return {id:w.id}; },
   addZone(root,c){ const D=needLevel(root,c.parent), z={col:c.col,row:c.row,cw:c.cw,ch:c.ch,label:c.label||"",kind:c.kind||""}; if(c.dividers)z.dividers=copyVal(c.dividers);
     D.ZONES.push(z); fitGrid(D,z); return {index:D.ZONES.length-1}; },
   setZone(root,c){ const D=needLevel(root,c.parent), z=needZone(D,c.index);
     for(const k of ["col","row","cw","ch","label","kind"])if(c[k]!==undefined)z[k]=c[k];
     if(c.dividers!==undefined){ if(c.dividers)z.dividers=copyVal(c.dividers); else delete z.dividers; } fitGrid(D,z); },
   deleteZone(root,c){ const D=needLevel(root,c.parent); needZone(D,c.index); D.ZONES.splice(c.index,1); },
-  setDesc(root,c){ needBox(root,c.id); const p=parentOf(root,c.id), D=normDiag(p.diag,root.GRID), d=Object.assign({},D.DESC[p.id]);
+  setDesc(root,c){
+    if(c.wire!==undefined){ if(c.id!==undefined||c.item!==undefined)fail("give id (a box, + item) or wire (an arrow), not both");
+      const w=needWire(root,{id:c.wire}), d=Object.assign({},w.desc);
+      for(const k of ["cat","d","pts","eg","code"])if(c[k]!==undefined){ if(c[k]===null)delete d[k]; else d[k]=Array.isArray(c[k])?c[k].slice():c[k]; }
+      if(Object.keys(d).length)w.desc=d; else delete w.desc; return {wire:w.id}; }
+    if(c.id===undefined)fail("give id (a box) or wire (an arrow)");
+    const b=needBox(root,c.id); const p=parentOf(root,c.id), D=normDiag(p.diag,root.GRID), top=Object.assign({},D.DESC[p.id]);
+    // an item's details live inside the box's own desc (top.items[index]), so they move / vanish with the box
+    let d=top; if(c.item!==undefined){ if(!b.items||c.item>=b.items.length)fail('"'+c.id+'" has no item '+c.item); d=Object.assign({},(top.items||{})[c.item]); }
     for(const k of ["cat","d","pts","eg","code"])if(c[k]!==undefined){ if(c[k]===null)delete d[k]; else d[k]=Array.isArray(c[k])?c[k].slice():c[k]; }
-    if(Object.keys(d).length)D.DESC[p.id]=d; else delete D.DESC[p.id]; },
+    if(c.item!==undefined){ const its=Object.assign({},top.items); if(Object.keys(d).length)its[c.item]=d; else delete its[c.item];
+      if(Object.keys(its).length)top.items=its; else delete top.items; }
+    if(Object.keys(top).length)D.DESC[p.id]=top; else delete D.DESC[p.id]; },
   addFlow(root,c){ if(root.FLOWS.some(f=>f.label===c.label))fail('a flow "'+c.label+'" already exists');
     for(const n of c.nodes)needBox(root,n); root.FLOWS.push({label:c.label,nodes:c.nodes.slice()}); },
   deleteFlow(root,c){ const i=root.FLOWS.findIndex(f=>f.label===c.label); if(i<0)fail('no flow "'+c.label+'"'); root.FLOWS.splice(i,1); },
   growGrid(root,c){ const D=needLevel(root,c.parent), dc=c.left||0, dr=c.top||0;
     if(dc||dr){ for(const id in D.BOX){D.BOX[id].col+=dc;D.BOX[id].row+=dr;}
-      D.ZONES.forEach(z=>{z.col+=dc;z.row+=dr;}); D.W.forEach(w=>{if(w.path)w.path=w.path.map(a=>[a[0]+dc,a[1]+dr]);}); }
+      D.ZONES.forEach(z=>{z.col+=dc;z.row+=dr;}); shiftRoutes(root,c.parent||"",dc,dr); }
     D.GRID.cols+=(c.right||0)+dc; D.GRID.rows+=(c.bottom||0)+dr; return {grid:[D.GRID.cols,D.GRID.rows]}; },
   normalize(root){ const D=root, ids=Object.keys(D.BOX); if(!ids.length)return {shift:[0,0]};
     let minC=Infinity,minR=Infinity,maxC=-Infinity,maxR=-Infinity;
     const acc=(c,r,cw,ch)=>{minC=Math.min(minC,c);minR=Math.min(minR,r);maxC=Math.max(maxC,c+cw);maxR=Math.max(maxR,r+ch);};
     ids.forEach(id=>{const b=D.BOX[id];acc(b.col,b.row,b.cw,b.ch);});     // key off the real content (boxes + wire paths)
-    D.W.forEach(w=>{if(w.path)w.path.forEach(([c,r])=>acc(c,r,1,1));});
+    root.W.forEach(w=>{ if(w.route&&w.route.level===""&&w.route.path)w.route.path.forEach(([c,r])=>acc(c,r,1,1)); });
     const M=2, dc=M-minC, dr=M-minR;
     if(dc||dr){ ids.forEach(id=>{D.BOX[id].col+=dc;D.BOX[id].row+=dr;});
-      D.W.forEach(w=>{if(w.path)w.path=w.path.map(([c,r])=>[c+dc,r+dr]);});
+      shiftRoutes(root,"",dc,dr);
       D.ZONES.forEach(z=>{z.col=Math.max(0,z.col+dc);z.row=Math.max(0,z.row+dr);}); }
     D.GRID.cols=Math.max(12,Math.ceil(maxC+dc+M)); D.GRID.rows=Math.max(8,Math.ceil(maxR+dr+M));
     return {shift:[dc,dr],grid:[D.GRID.cols,D.GRID.rows]}; },
@@ -602,7 +747,7 @@ const OPS={
 
 /* ---- expanded view layout ("insert space") ----
    layoutLevel(D, prefix, depth, expanded) lays out one level with every box in `expanded` (a Set of fids)
-   grown to show its sub-canvas, and returns {boxes, wires, zones, w, h}: the flattened level, recursing
+   grown to show its sub-canvas, and returns {boxes, zones, w, h}: the flattened level, recursing
    into open subs, normalized so content starts at (0,0). Only what a grown container actually runs
    into moves (see reflow). A zone is a rigid group: the boxes (and zones) fully inside it reflow among
    themselves first, the zone grows to keep its margins, then it is pushed as one piece among its siblings. */
@@ -641,17 +786,18 @@ function layoutGroup(G){
   const r1=ext(k=>k.col+k.cw,G.kids),        b1=ext(k=>k.row+k.ch,G.kids);
   G.cw=G.box.cw+Math.max(0,r1-r0); G.ch=G.box.ch+Math.max(0,b1-b0);
 }
-function layoutLevel(D,prefix,depth,expanded,g){
+function layoutLevel(D,prefix,depth,expanded,g,literal){   // literal: keep the level's own coordinates (a sized container), else re-centre on its content
   D=normDiag(D,g); g=g||D.GRID;
   const eff={};
   for(const id in D.BOX){ const b=D.BOX[id];
     eff[id]={fid:prefix+id,id,col:b.col,row:b.row,cw:b.cw,ch:b.ch,box:b,hasSub:!!b.sub,container:false}; }
   for(const id in eff){ const e=eff[id];
     if(e.hasSub&&expanded.has(e.fid)){
-      const ch=layoutLevel(e.box.sub,e.fid+"/",depth+1,expanded,g);
+      const sized=!!e.box.ecw, ch=layoutLevel(e.box.sub,e.fid+"/",depth+1,expanded,g,sized);
       e._child=ch; e.container=true;
-      e.cw=Math.max(e.box.cw,ch.w+2*NEST_M);
-      e.ch=Math.max(e.box.ch,NEST_HEAD+ch.h+2*NEST_M);
+      e.cw=Math.max(e.box.cw,Math.max(ch.w,e.box.ecw||0)+2*NEST_M);
+      e.ch=Math.max(e.box.ch,NEST_HEAD+Math.max(ch.h,e.box.ech||0)+2*NEST_M);
+      e._lo=[NEST_M-ch.minC,NEST_HEAD+NEST_M-ch.minR];   // where the sub-canvas (0,0) sits, relative to the container's top-left
     } }
   // group tree: each box / zone belongs to the smallest zone that fully contains it (ties: earlier zone wins)
   const zs=D.ZONES.map((z,i)=>({zi:i,z,box:{col:z.col,row:z.row,cw:z.cw,ch:z.ch},col:z.col,row:z.row,cw:z.cw,ch:z.ch,kids:[]}));
@@ -664,24 +810,23 @@ function layoutLevel(D,prefix,depth,expanded,g){
   zs.forEach(G=>holder(G.box,G).kids.push(G));
   for(const id in eff)holder(eff[id].box,null).kids.push(eff[id]);
   layoutGroup(top);
-  let boxes=[], wires=[], zones=[];
+  let boxes=[], zones=[];
   for(const id in eff){ const e=eff[id];
     const props={}; for(const k of BOX_PROPS)if(e.box[k]!==undefined)props[k]=e.box[k];
-    boxes.push(Object.assign(props,{fid:e.fid,id:e.id,col:e.col,row:e.row,cw:e.cw,ch:e.ch,depth,container:e.container,hasSub:e.hasSub,
+    boxes.push(Object.assign(props,{fid:e.fid,id:e.id,col:e.col,row:e.row,cw:e.cw,ch:e.ch,depth,container:e.container,hasSub:e.hasSub,_lo:e._lo,
       n:e.box.n,s:e.box.s,cls:e.box.cls,desc:D.DESC[id],_basebox:e.box,_diag:D}));   // back-refs for editing the model
     if(e.container){ const oc=e.col+NEST_M, orow=e.row+NEST_HEAD+NEST_M;
       for(const cb of e._child.boxes) boxes.push(Object.assign({},cb,{col:cb.col+oc,row:cb.row+orow}));
-      for(const w of e._child.wires) wires.push(w);
       for(const z of e._child.zones) zones.push(Object.assign({},z,{col:z.col+oc,row:z.row+orow}));
     } }
-  for(let wi=0;wi<D.W.length;wi++){ const w=D.W[wi]; wires.push(Object.assign({},w,{from:prefix+w.from,to:prefix+w.to,_srcW:D.W,_srcI:wi})); }
   for(const G of zs)zones.push({col:G.col,row:G.row,cw:G.cw,ch:G.ch,label:G.z.label,kind:G.z.kind,dividers:G.z.dividers});
   let minC=Infinity,minR=Infinity,maxC=0,maxR=0;
   const acc=(c,r,cw,ch)=>{minC=Math.min(minC,c);minR=Math.min(minR,r);maxC=Math.max(maxC,c+cw);maxR=Math.max(maxR,r+ch);};
   boxes.forEach(b=>acc(b.col,b.row,b.cw,b.ch)); zones.forEach(z=>acc(z.col,z.row,z.cw,z.ch));
   if(!isFinite(minC)){minC=0;minR=0;maxC=0;maxR=0;}
+  if(literal){minC=0;minR=0;}
   boxes.forEach(b=>{b.col-=minC;b.row-=minR;}); zones.forEach(z=>{z.col-=minC;z.row-=minR;});
-  return {boxes,wires,zones,w:maxC-minC,h:maxR-minR};
+  return {boxes,zones,w:maxC-minC,h:maxR-minR,minC,minR};
 }
 // Overlapping pairs in a flattened layout (a box may only overlap its own ancestors/descendants).
 function layoutOverlaps(boxes){ const out=[], kin=(a,b)=>a.indexOf(b+"/")===0||b.indexOf(a+"/")===0;
@@ -692,128 +837,408 @@ function layoutOverlaps(boxes){ const out=[], kin=(a,b)=>a.indexOf(b+"/")===0||b
 function apply(root,cmd){
   const err=validate(COMMANDS,cmd,"op"); if(err)return {ok:false,error:err};
   if(COMMANDS[cmd.op].view)return {ok:false,error:cmd.op+": a view command — it only works in a live page"};
-  normDiag(root);
+  normRoot(root);
   try{ return Object.assign({ok:true},OPS[cmd.op](root,cmd)||{}); }
   catch(e){ if(e&&e.cmdError)return {ok:false,error:cmd.op+": "+e.message}; throw e; }
 }
 function levelInfo(root,parent){ const D=needLevel(root,parent);
   const boxes=Object.keys(D.BOX).map(id=>{const b=D.BOX[id], o={id,fid:join(parent,id),n:b.n,s:b.s||"",cls:b.cls||"",col:b.col,row:b.row,cw:b.cw,ch:b.ch,hasSub:!!b.sub};
     for(const k of BOX_PROPS)if(b[k]!==undefined)o[k]=copyVal(b[k]); return o;});
-  const seen={}, wires=D.W.map(w=>{const k=w.from+"\u0000"+w.to, nth=seen[k]=(seen[k]===undefined?0:seen[k]+1);
-    const o={from:join(parent,w.from),to:join(parent,w.to),nth}; for(const p of WIRE_PROPS)if(w[p]!==undefined)o[p]=copyVal(w[p]); return o;});
+  const wires=wireList(root).filter(o=>o.level===parent);   // the arrows drawn in this level: its lowest box holding both ends is `parent`
   return {parent,grid:{...D.GRID},boxes,wires,zones:D.ZONES.map((z,index)=>Object.assign({index},z))}; }
+/* ---- simplify: a new, small model holding one box and everything an arrow connects it to ----
+   Neighbours are found in the WHOLE model (any depth, even inside collapsed boxes); each one keeps its parents as
+   containers (holding only the boxes that matter). Positions keep their relative order (left/right/above/below, from
+   the layout the user sees) while the empty space is squeezed out. Arrows are copied without paths: they auto-route. */
+const SIMP_GAP=3;   // empty cells kept between neighbours: room for arrows and their labels
+function compactItems(items){   // items {ox,oy,ow,oh (original rect), w,h (new size)} -> sets x,y
+  const left=(a,b)=>a.ox+a.ow<=b.ox, above=(a,b)=>a.oy+a.oh<=b.oy, needX=items.map(()=>[]), needY=items.map(()=>[]);
+  items.forEach((b,i)=>items.forEach((a,j)=>{ if(i===j)return; if(left(a,b))needX[i].push(j); if(above(a,b))needY[i].push(j); }));   // a pair apart on both axes keeps both orders
+  const order=k=>items.map((_,i)=>i).sort((p,q)=>items[p][k]-items[q][k]);
+  // boxes stacked over each other (their x-ranges overlap) keep their original horizontal offset; same for boxes side by side (y)
+  const xov=(a,b)=>a.ox<b.ox+b.ow&&b.ox<a.ox+a.ow, yov=(a,b)=>a.oy<b.oy+b.oh&&b.oy<a.oy+a.oh;
+  const done=[]; for(const i of order("ox")){ let x=1; for(const j of needX[i])x=Math.max(x,items[j].x+items[j].w+SIMP_GAP);
+    for(const j of done)if(xov(items[i],items[j]))x=Math.max(x,items[j].x+items[i].ox-items[j].ox); items[i].x=x; done.push(i); }
+  done.length=0; for(const i of order("oy")){ let y=1; for(const j of needY[i])y=Math.max(y,items[j].y+items[j].h+SIMP_GAP);
+    for(const j of done)if(yov(items[i],items[j]))y=Math.max(y,items[j].y+items[i].oy-items[j].oy); items[i].y=y; done.push(i); }
+}
+function simplifyModel(root,fid,expandedList){
+  needBox(root,fid);
+  // A box you have open owns the arrows of its inside (its members); a box that is shrunk is just itself: only ITS arrows count and it stays a plain box.
+  const open=(expandedList||[]).includes(fid), inside=f=>f.indexOf(fid+"/")===0, inF=f=>f===fid||(open&&inside(f)), att=[];
+  for(const w of root.W){ const from=w.from, to=w.to;   // arrows that leave the box (or its inside)
+    if(inF(from)!==inF(to)&&(open||!(inside(from)||inside(to)))&&boxByFid(root,from)&&boxByFid(root,to))att.push({w,from,to}); }
+  const P=new Set([fid]); att.forEach(a=>{ P.add(a.from); P.add(a.to); });
+  const S=new Set(), kids=new Map(), parentFid=f=>f.indexOf("/")<0?"":f.slice(0,f.lastIndexOf("/"));
+  P.forEach(f=>{ const p=f.split("/"); for(let k=1;k<=p.length;k++)S.add(p.slice(0,k).join("/")); });
+  S.forEach(f=>{ const pf=parentFid(f); if(!kids.has(pf))kids.set(pf,[]); kids.get(pf).push(f); });
+  const ex=new Set((expandedList||[]).filter(f=>{ const b=boxByFid(root,f); return b&&b.sub; })); S.forEach(f=>{ if(kids.has(f))ex.add(f); });
+  const R=new Map(layoutLevel(root,"",0,ex,root.GRID).boxes.map(b=>[b.fid,b]));
+  const mini=normDiag({GRID:{cols:12,rows:8,cell:root.GRID.cell,gap:root.GRID.gap},W:[]}), made=new Map();
+  const build=list=>{
+    const items=list.map(f=>{ const b=boxByFid(root,f), r=R.get(f), it={f,b,ox:r.col,oy:r.row,ow:r.cw,oh:r.ch};
+      if(kids.has(f)){ it.lv=build(kids.get(f)); it.w=Math.max(b.cw,it.lv.w+2*NEST_M); it.h=Math.max(b.ch,NEST_HEAD+it.lv.h+2*NEST_M); }
+      else { it.w=b.cw; it.h=b.ch; }
+      return it; });
+    compactItems(items);
+    return {items,w:Math.max(...items.map(it=>it.x+it.w))+1,h:Math.max(...items.map(it=>it.y+it.h))+1};
+  };
+  const fill=(D,lv)=>{ for(const it of lv.items){ const b=it.b, o={n:b.n,s:b.s||"",cls:b.cls||"",col:it.x,row:it.y,cw:b.cw,ch:b.ch};
+      for(const k of BOX_PROPS)if(b[k]!==undefined&&k!=="ecw"&&k!=="ech")o[k]=copyVal(b[k]);
+      if(it.lv){ o.ecw=it.lv.w; o.ech=it.lv.h; o.sub=normDiag({GRID:{cols:it.lv.w+1,rows:it.lv.h+1,cell:root.GRID.cell,gap:root.GRID.gap}}); fill(o.sub,it.lv); }
+      D.BOX[it.f.split("/").pop()]=o; made.set(it.f,o);
+      const pd=parentOf(root,it.f), d=pd.diag&&pd.diag.DESC&&pd.diag.DESC[pd.id]; if(d)D.DESC[it.f.split("/").pop()]=copyVal(d); } };
+  const top=build(kids.get("")); fill(mini,top); mini.GRID.cols=top.w+1; mini.GRID.rows=top.h+1;
+  for(const a of att){ const w={id:a.w.id,from:a.from,to:a.to};   // the neighbours keep their paths, so the arrow keeps its id and ends
+    for(const k of WIRE_PROPS)if(a.w[k]!==undefined&&!["fromSide","toSide"].includes(k))w[k]=copyVal(a.w[k]);
+    if(a.w.desc)w.desc=copyVal(a.w.desc);
+    mini.W.push(w); }
+  return {root:serializeDiagram(mini),focus:fid,expanded:[...made.keys()].filter(f=>made.get(f).sub),neighbours:P.size-1,arrows:att.length};
+}
+// Every arrow: id, ends, nth among the arrows sharing both ends, level (the lowest box holding both ends), props, route.
+function wireList(root){ const seen={};
+  return root.W.map(w=>{ const k=w.from+"\u0000"+w.to, nth=seen[k]=(seen[k]===undefined?0:seen[k]+1);
+    const o={id:w.id,from:w.from,to:w.to,nth,level:commonAncestor(w.from,w.to)}; for(const p of WIRE_PROPS)if(w[p]!==undefined)o[p]=copyVal(w[p]);
+    if(w.route)o.route=cloneWire(w).route; if(w.desc)o.desc=copyVal(w.desc); return o; }); }
 const QOPS={
+  simplify:(root,q)=>simplifyModel(root,q.id,q.expanded),
   commands:()=>catalog(),
   tree:root=>serializeDiagram(root),
   level:(root,q)=>levelInfo(root,q.parent||""),
+  wires:root=>({wires:wireList(root)}),
   box:(root,q)=>{ const b=needBox(root,q.id); const o={fid:q.id,n:b.n,s:b.s||"",cls:b.cls||"",col:b.col,row:b.row,cw:b.cw,ch:b.ch,hasSub:!!b.sub}; for(const k of BOX_PROPS)if(b[k]!==undefined)o[k]=copyVal(b[k]);
     if(b.sub)o.children=Object.keys(b.sub.BOX||{}); return o; },
   free:(root,q)=>{ const D=needLevel(root,q.parent), k=hitSibling(D,q,q.except===undefined?null:q.except); return {free:k===null,overlaps:k}; },
+  tags:root=>{ const tags={}; let untagged=0; for(const w of root.W){ const t=w.tag; if(t)tags[t]=(tags[t]||0)+1; else untagged++; } return {tags,untagged}; },
   hash:root=>({hash:hash(root)}),
+  routes:(root,q)=>{ const ex=new Set(q.all?allSubFids(root,"",[]):(q.expanded||[])), D=display(root,ex), R=routeDisplay(D,new Set(q.hidden||[])), routes=[];
+    D.W.forEach((w,i)=>{ const r=R[i]; if(r)routes.push({id:w.id,from:w.from,to:w.to,cells:r.cells,fromSide:r.fs,toSide:r.ts,warn:r.warn}); });
+    if(q.specters){ const done=new Set(), hid=new Set(q.hidden||[]);
+      for(const w of D.W){ if(!isSpecter(w)||done.has(w.id))continue; const f=w.fromItem!==undefined?w.from:w.to, i=w.fromItem!==undefined?w.fromItem:w.toItem;
+        for(const r of specterRoutes(D,f,i,hid))if(!done.has(r.w.id)){ done.add(r.w.id);
+          routes.push(r.bracket?{id:r.w.id,from:r.w.from,to:r.w.to,specter:true,bracket:true}:{id:r.w.id,from:r.w.from,to:r.w.to,specter:true,cells:r.cells,fromSide:r.fs,toSide:r.ts,warn:r.warn}); } } }
+    return {expanded:[...ex],grid:[D.GRID.cols,D.GRID.rows],routes,warn:routes.filter(r=>r.warn).length}; },
   layout:(root,q)=>{ const ex=new Set(q.all?allSubFids(root,"",[]):(q.expanded||[])), L=layoutLevel(root,"",0,ex,root.GRID);
     return {expanded:[...ex],w:L.w,h:L.h,boxes:L.boxes.map(b=>({fid:b.fid,col:b.col,row:b.row,cw:b.cw,ch:b.ch,container:b.container})),
       zones:L.zones.map(z=>({label:z.label,col:z.col,row:z.row,cw:z.cw,ch:z.ch})),overlaps:layoutOverlaps(L.boxes)}; },
 };
 function query(root,q){ const err=validate(QUERIES,q,"q"); if(err)return {ok:false,error:err};
   if(QUERIES[q.q].view)return {ok:false,error:q.q+": a view query — it only works in a live page"};
-  normDiag(root);
+  normRoot(root);
   try{ return Object.assign({ok:true},QOPS[q.q](root,q)); }
   catch(e){ if(e&&e.cmdError)return {ok:false,error:q.q+": "+e.message}; throw e; } }
 
-const BOX_FIELDS=["n","s","cls","col","row","cw","ch","sub"].concat(BOX_PROPS), WIRE_FIELDS=["from","to"].concat(WIRE_PROPS);
+const BOX_FIELDS=["n","s","cls","col","row","cw","ch","sub"].concat(BOX_PROPS), WIRE_FIELDS=["id","from","to","route","desc"].concat(WIRE_PROPS);
 // Model fields this engine doesn't know (e.g. added by a hand-patched engine) — {box:[…], wire:[…]}.
 function unknownFields(root){ const bx=new Set(), wx=new Set();
   (function walk(D){ for(const k in D.BOX||{}){ const b=D.BOX[k]; for(const x in b)if(!BOX_FIELDS.includes(x))bx.add(x); if(b.sub)walk(b.sub); }
-    (D.W||[]).forEach(w=>{ for(const x in w)if(!WIRE_FIELDS.includes(x))wx.add(x); }); })(root);
+    })(root);
+  (root.W||[]).forEach(w=>{ for(const x in w)if(!WIRE_FIELDS.includes(x))wx.add(x); });
   return {box:[...bx],wire:[...wx]}; }
-return {VERSION,unknownFields,BOX_PROPS,WIRE_PROPS,COMMANDS,QUERIES,TYPES,validate,catalog,apply,query,hash,boxClassesInCss,addBoxClasses,BOX_KINDS,WIRE_KINDS,MARKERS,wireLook,rowCells,layoutLevel,layoutOverlaps,NEST_M,NEST_HEAD,normDiag,boxByFid,parentOf,allSubFids,
-        serializeDiagram,buildDiagram,stateRoot,configText,spliceConfig,touches};
+/* ============ GRID ROUTER + DISPLAY (DOM-free: the page and the "routes" query run the same code) ============ */
+function makeRouter(BOX,GRID){
+  const {cols,rows}=GRID, key=(c,r)=>r*cols+c, inb=(c,r)=>c>=0&&c<cols&&r>=0&&r<rows;
+  const boxCells=new Set(), contAt=new Map();   // leaf-box cells; cell -> fids of the expanded boxes (containers) covering it
+  for(const id in BOX){const b=BOX[id];
+    for(let c=b.col;c<b.col+b.cw;c++)for(let r=b.row;r<b.row+b.ch;r++){ const k=key(c,r);
+      if(!b._container)boxCells.add(k); else { let l=contAt.get(k); if(!l)contAt.set(k,l=[]); l.push(id); } } }
+  const isBox=(c,r)=>boxCells.has(key(c,r));
+  // Per-wire obstacles. Leaf boxes always block. An expanded box (container) blocks a wire unless one of the
+  // wire's ends IS that container or lies inside it (slash-path prefix: "http", "http/tbm" for container
+  // "http") — so wires between its own children, and cross-subtree wires entering it, still route inside,
+  // while every other wire goes AROUND it. A cell inside nested containers is blocked if ANY of them is
+  // foreign to the wire. open=true: the old rule (containers see-through for every wire) — the fallback.
+  function wallFor(fromId,toId,open){ if(open)return isBox;
+    const own=new Set(); for(const f of [fromId,toId]){ const p=String(f).split("/"); for(let i=1;i<=p.length;i++)own.add(p.slice(0,i).join("/")); }
+    return (c,r)=>{ const k=key(c,r); if(boxCells.has(k))return true; const cs=contAt.get(k); return !!cs&&cs.some(f=>!own.has(f)); }; }
+  const hOcc=new Set(), vOcc=new Set();
+  const freeH=(c,r)=>!hOcc.has(key(c,r)), freeV=(c,r)=>!vOcc.has(key(c,r));
+  function autoSides(a,b){const dx=(b.col+b.cw/2)-(a.col+a.cw/2), dy=(b.row+b.ch/2)-(a.row+a.ch/2);
+    if(Math.abs(dx)>=Math.abs(dy))return dx>=0?["r","l"]:["l","r"]; return dy>=0?["b","t"]:["t","b"];}
+  const ALL_SIDES=["r","l","b","t"];
+  function sideCells(b,side,wall){const out=[];
+    if(side==="r")for(let r=b.row;r<b.row+b.ch;r++)out.push([b.col+b.cw,r]);
+    if(side==="l")for(let r=b.row;r<b.row+b.ch;r++)out.push([b.col-1,r]);
+    if(side==="b")for(let c=b.col;c<b.col+b.cw;c++)out.push([c,b.row+b.ch]);
+    if(side==="t")for(let c=b.col;c<b.col+b.cw;c++)out.push([c,b.row-1]);
+    return out.filter(([c,r])=>inb(c,r)&&!wall(c,r));}
+  // Center-bias: 0 at the middle of a side, rising toward CENTER_WEIGHT at either end — so the router
+  // prefers to leave/enter dead-center of a side (away from the box's rounded corners) but still uses
+  // a corner cell with no hard cliff when nothing else is reachable (e.g. a 1-cell-tall side).
+  const CENTER_WEIGHT=2.5;
+  function centerTax(len,i){ if(len<=1)return 0; const mid=(len-1)/2; return CENTER_WEIGHT*Math.abs(i-mid)/mid; }
+  const orient=s=>(s==="l"||s==="r")?"H":"V";
+  // dir ("H"/"V") is only consulted for a 1-cell path — a direct pass-through between two adjacent
+  // boxes has no interior segment to infer direction from, but must still occupy its one lane cell,
+  // or a later wire converging on the same cell/row never sees it as taken (full overlap).
+  function commit(cells,dir){
+    if(cells.length<2){ if(cells.length===1&&dir){const[c,r]=cells[0]; (dir==="H"?hOcc:vOcc).add(key(c,r));} return; }
+    for(let i=0;i<cells.length-1;i++){const[c1,r1]=cells[i],[c2,r2]=cells[i+1];
+      if(r1===r2){hOcc.add(key(c1,r1));hOcc.add(key(c2,r2));}else{vOcc.add(key(c1,r1));vOcc.add(key(c2,r2));}}
+  }
+  // One A* search for a single fixed (fromSide,toSide) pair. Center-bias is seeded into each candidate
+  // start cell's initial cost and added to the goal cell's final cost, so it competes on equal footing
+  // with path length + the existing per-turn penalty instead of being a separate, disconnected pass.
+  // pin: {from:[c,r], to:[c,r]} — an end fixed to one cell (a list item's dot), instead of any cell along a side.
+  function searchSide(A,B,fromSide,toSide,relax,wall,bound,pin){   // bound: a cost already found for another side pair — give up once this search cannot beat it
+    const okH=(c,r)=>relax||freeH(c,r), okV=(c,r)=>relax||freeV(c,r), one=p=>inb(p[0],p[1])&&!wall(p[0],p[1])?[[p[0],p[1]]]:[];
+    // a fixed cell that is off the grid or inside a box falls back to the rest of that (right) side
+    const fixed=(p,b,side)=>{ const c=one(p); return c.length?c:sideCells(b,side,wall); };
+    const starts=pin&&pin.from?fixed(pin.from,A,fromSide):sideCells(A,fromSide,wall), goals=pin&&pin.to?fixed(pin.to,B,toSide):sideCells(B,toSide,wall);
+    if(!starts.length||!goals.length)return null;
+    const goalTax=new Map(goals.map(([c,r],i)=>[key(c,r),centerTax(goals.length,i)]));
+    // Distance to the nearest goal. The goals lie on one line (a side of B); when they are an unbroken run it is a clamp.
+    const g0=goals[0], gN=goals[goals.length-1], vert=g0[0]===gN[0], run=(vert?gN[1]-g0[1]:gN[0]-g0[0])===goals.length-1;
+    const gh=run?(vert?(c,r)=>Math.abs(g0[0]-c)+(r<g0[1]?g0[1]-r:r>gN[1]?r-gN[1]:0):(c,r)=>Math.abs(g0[1]-r)+(c<g0[0]?g0[0]-c:c>gN[0]?c-gN[0]:0))
+      :(c,r)=>Math.min.apply(null,goals.map(([gc,gr])=>Math.abs(gc-c)+Math.abs(gr-r)));
+    const sdir=orient(fromSide)==="H"?0:1, skey=(c,r,d)=>(r*cols+c)*2+d;
+    // open: a binary heap on (f, then state key) — the same order a scan for the smallest would give, without the scan.
+    const g=new Map(), came=new Map(), heap=[], TURN=2, less=(a,b)=>a.f<b.f||(a.f===b.f&&a.s<b.s);
+    const open={push(x){ let i=heap.length; heap.push(x); while(i>0){ const p=(i-1)>>1; if(!less(x,heap[p]))break; heap[i]=heap[p]; i=p; } heap[i]=x; },
+      pop(){ const top=heap[0], x=heap.pop(), n=heap.length; if(n){ let i=0; for(;;){ let k=2*i+1; if(k>=n)break; if(k+1<n&&less(heap[k+1],heap[k]))k++; if(!less(heap[k],x))break; heap[i]=heap[k]; i=k; } heap[i]=x; } return top; }};
+    starts.forEach(([c,r],i)=>{ if(sdir===0&&!okH(c,r))return; if(sdir===1&&!okV(c,r))return;
+      const s=skey(c,r,sdir), c0=centerTax(starts.length,i);
+      g.set(s,c0); open.push({c,r,d:sdir,f:c0+gh(c,r),s}); });
+    const goalSet=new Set(goals.map(([c,r])=>key(c,r)));
+    let goal=null;
+    while(heap.length){
+      const cur=open.pop();
+      if(bound!==undefined&&cur.f>=bound)return null;   // f only grows from here, and a result must cost LESS than bound to be kept
+      if(goalSet.has(key(cur.c,cur.r))){goal=cur;break;}
+      const cg=g.get(cur.s);
+      for(const[dc,dr,nd]of[[1,0,0],[-1,0,0],[0,1,1],[0,-1,1]]){
+        const nc=cur.c+dc,nr=cur.r+dr; if(!inb(nc,nr)||wall(nc,nr))continue;
+        if(nd===0&&(!okH(cur.c,cur.r)||!okH(nc,nr)))continue;
+        if(nd===1&&(!okV(cur.c,cur.r)||!okV(nc,nr)))continue;
+        const ng=cg+1+(nd!==cur.d?TURN:0), ns=skey(nc,nr,nd);
+        if(!g.has(ns)||ng<g.get(ns)){g.set(ns,ng);came.set(ns,cur.s);open.push({c:nc,r:nr,d:nd,f:ng+gh(nc,nr),s:ns});}
+      }
+    }
+    if(!goal)return null;
+    const cells=[]; let s=goal.s;
+    while(s!==undefined){const c=Math.floor(s/2)%cols, r=Math.floor(Math.floor(s/2)/cols); cells.unshift([c,r]); s=came.get(s);}
+    return {cells,fromSide,toSide,cost:g.get(goal.s)+(goalTax.get(key(goal.c,goal.r))||0)};
+  }
+  // Try every (fromSide,toSide) combination (unless the caller pins one) and keep the cheapest —
+  // path length + turn penalty + both ends' center-bias — so side selection and pathing are optimized
+  // jointly instead of picking a side up front from box centers alone (the old autoSides-then-path split).
+  function route(fromId,toId,fromSide,toSide,relax,open,pin){
+    const A=BOX[fromId],B=BOX[toId]; if(!A||!B)return null;
+    const wall=wallFor(fromId,toId,open);
+    if(pin&&pin.from)fromSide="r"; if(pin&&pin.to)toSide="r";   // an item's dot is on the right of its line
+    function searchCombos(fromSides,toSides){
+      let found=null;
+      for(const fs of fromSides)for(const ts of toSides){
+        const r=searchSide(A,B,fs,ts,relax,wall,found?found.cost:undefined,pin);
+        if(r&&(!found||r.cost<found.cost))found=r;
+      }
+      return found;
+    }
+    let picked=searchCombos(fromSide?[fromSide]:ALL_SIDES, toSide?[toSide]:ALL_SIDES);
+    if(!picked&&(fromSide||toSide)&&!pin)picked=searchCombos(ALL_SIDES,ALL_SIDES);   // pinned side had nothing free — fall back to a full search
+    if(!picked)return null;
+    commit(picked.cells,orient(picked.fromSide));
+    return picked;
+  }
+  // A row arrow is drawn on its row only while both boxes still span it and the cells between are free. A lifeline is
+  // see-through below its head (only its dashed line is drawn there), so sequence messages cross other lifelines.
+  const inLifelineBody=(c,r)=>{ for(const id in BOX){ const b=BOX[id]; if(b.kind==="lifeline"&&!b._container&&c>=b.col&&c<b.col+b.cw&&r>b.row&&r<b.row+b.ch)return true; } return false; };
+  function rowFits(A,B,row,wall){ const rc=rowCells(A,B,row); if(!rc)return null;
+    if(row<A.row||row>=A.row+A.ch||rc.endRow<B.row||rc.endRow>=B.row+B.ch)return null;
+    return rc.cells.some(([c,r])=>wall(c,r)&&!inLifelineBody(c,r))?null:rc; }
+  // An explicit path is used only while it still connects A to B without entering a box that blocks this wire
+  // (an expand reflow can move one end away); otherwise the wire is auto-routed instead.
+  function pathFits(path,A,B,wall){ const s=path[0], e=path[path.length-1];
+    return touches(A,s[0],s[1])&&touches(B,e[0],e[1])&&!path.some(([c,r])=>wall(c,r)); }
+  /* One arrow, in cells (route cells are display cells here: display() shifted them). Takes its lanes, so call it
+     once per arrow, in list order. Null: an end is not shown. {cells,fs,ts} + endRow for a row arrow; warn:true
+     (no cells) when no orthogonal path avoids the boxes at all — the caller draws a straight fallback. */
+  function wire(w,pin){
+    const A=BOX[w.from], B=BOX[w.to]; if(!A||!B)return null;
+    if(pin){ const R=(relax,open)=>route(w.from,w.to,w.fromSide,w.toSide,relax,open,pin);   // a specter: its item ends are fixed cells
+      const r=R()||R(true)||R(false,true)||R(true,true)
+        ||route(w.from,w.to,null,null)||route(w.from,w.to,null,null,true);   // no way from the right side at all: any side (drawn from the box, not the dot)
+      if(!r)return {cells:null,fs:pin.from?"r":autoSides(A,B)[0],ts:pin.to?"r":autoSides(A,B)[1],warn:true};
+      return {cells:r.cells,fs:r.fromSide,ts:r.toSide,warn:false}; }
+    const rt=w.route||{}, row=rt.row, path=rt.path;
+    const rc=row!==undefined&&rowFits(A,B,row,wallFor(w.from,w.to));
+    if(rc){ commit(rc.cells,"H"); return {cells:rc.cells,fs:rc.fs,ts:rc.ts,row,endRow:rc.endRow,warn:false}; }   // a horizontal arrow on a given row (sequence message / self-message)
+    if(path&&path.length&&pathFits(path,A,B,wallFor(w.from,w.to))){ const cells=path.map(a=>[a[0],a[1]]), fs=inferSide(A,cells[0]), ts=inferSide(B,cells[cells.length-1]);
+      commit(cells,orient(fs)); return {cells,fs,ts,warn:false}; }
+    let r=route(w.from,w.to,w.fromSide,w.toSide);
+    if(!r)r=route(w.from,w.to,w.fromSide,w.toSide,true);   // relaxed: still routes AROUND boxes (may share a lane) — valid, NOT a warning
+    if(!r)r=route(w.from,w.to,w.fromSide,w.toSide,false,true)||route(w.from,w.to,w.fromSide,w.toSide,true,true);   // no way around a foreign expanded box: cross it (the old see-through rule) rather than draw red
+    if(!r){ const[afs,ats]=autoSides(A,B); return {cells:null,fs:w.fromSide||afs,ts:w.toSide||ats,warn:true}; }   // last resort — only if no box-avoiding orthogonal path exists at all (target enclosed)
+    return {cells:r.cells,fs:r.fromSide,ts:r.toSide,warn:false};
+  }
+  return {route,commit,isBox,wallFor,autoSides,inb,wire};
+}
+function inferSide(b, c){ if(c[0]>=b.col+b.cw)return"r"; if(c[0]<b.col)return"l"; if(c[1]>=b.row+b.ch)return"b"; return"t"; }
+/* What is shown for a set of open boxes: {GRID,BOX,W,ZONES,DESC,FLOWS,origin}. Nothing open → the root level itself
+   (the same objects: editable in place). Else a FLATTENED copy: every shown box under its full path, open boxes as
+   containers, arrows whose two ends are shown. origin = the display cell of the root level's (0,0). */
+function display(root,expanded){
+  if(!expanded||!expanded.size)return {GRID:root.GRID,BOX:root.BOX,W:root.W,ZONES:root.ZONES,DESC:root.DESC,FLOWS:root.FLOWS,origin:[0,0]};
+  const L=layoutLevel(root,"",0,expanded,root.GRID), M=2, BOXd={}, Wd=[], Zd=[], Dd={};
+  for(const b of L.boxes){ BOXd[b.fid]={n:b.n,s:b.s,cls:b.cls,col:b.col+M,row:b.row+M,cw:b.cw,ch:b.ch,
+    _depth:b.depth,_container:b.container,_hasSub:b.hasSub,_fid:b.fid,_lo:b._lo,
+    _base:b._basebox,_diag:b._diag,_ox:(b.col+M)-b._basebox.col,_oy:(b.row+M)-b._basebox.row};   // exact display→base: base = display − _o
+    for(const k of BOX_PROPS)if(b[k]!==undefined)BOXd[b.fid][k]=b[k];
+    if(b.desc)Dd[b.fid]=b.desc; }
+  for(const w of root.W) if(BOXd[w.from]&&BOXd[w.to]){ const A=BOXd[w.from], rt=w.route;   // a route is in the cells of one level: shift it with that level (the router drops it if the reflow broke it)
+    Wd.push(rt?Object.assign({},w,{route:{level:rt.level,path:rt.path?rt.path.map(([c,r])=>[c+A._ox,r+A._oy]):undefined,row:rt.row!==undefined?rt.row+A._oy:undefined}}):w); }
+  for(const z of L.zones) Zd.push({col:z.col+M,row:z.row+M,cw:z.cw,ch:z.ch,label:z.label,kind:z.kind,dividers:z.dividers});
+  return {GRID:{cols:Math.max(12,L.w+3*M),rows:Math.max(8,L.h+3*M),cell:root.GRID.cell,gap:root.GRID.gap},
+          BOX:BOXd, W:Wd, ZONES:Zd, DESC:Dd, FLOWS:root.FLOWS, origin:[M-L.minC,M-L.minR]};
+}
+// Every arrow of a display, routed in list order (hidden: a Set of tags switched off — not routed, their lanes stay free).
+// Specter arrows are not routed here: they never take lanes from the normal arrows (see specterRoutes).
+function routeDisplay(disp,hidden){ const R=makeRouter(disp.BOX,disp.GRID);
+  return disp.W.map(w=>isSpecter(w)||(w.tag&&hidden&&hidden.has(w.tag))?null:R.wire(w)); }
+/* Where a list item's dot is, as a grid row of the display (headless estimate from the page's CSS line metrics; the
+   page measures the real dot instead): header (title, subtitle, stereotype), then one 10.5px/1.3 line per item. */
+function itemRow(b,i,g){ const head=21+(b.s?12:0)+(b.stereo?12:0), y=g.gap/2+head+3+(i+.5)*15.65;
+  return b.row+Math.max(0,Math.min(b.ch-1,Math.floor(y/g.cell))); }
+/* The specter arrows of one list item (fid, item) as drawn while it is selected: each one that has both ends shown,
+   on a router of its own (boxes block it, the normal arrows do not; they share lanes only with each other).
+   rowOf(fid,i) = the display row of an item's dot (default: itemRow). Per arrow {w, cells,fs,ts,warn, from,to:[c,r]|undefined
+   (the fixed cells of its item ends)}, or {w, bracket:true} for two items of the same box (drawn beside the box). */
+function specterRoutes(disp,fid,item,hidden,rowOf){ const R=makeRouter(disp.BOX,disp.GRID), out=[];
+  rowOf=rowOf||((f,i)=>itemRow(disp.BOX[f],i,disp.GRID));
+  const shown=(f,i)=>{ const b=disp.BOX[f]; return b&&!b._container&&b.items&&i<b.items.length; };
+  for(const w of disp.W){ if(!isSpecter(w)||(w.tag&&hidden&&hidden.has(w.tag)))continue;
+    const mineF=w.from===fid&&w.fromItem===item, mineT=w.to===fid&&w.toItem===item; if(item!==undefined&&!mineF&&!mineT)continue;
+    if(!disp.BOX[w.from]||!disp.BOX[w.to])continue;
+    if((w.fromItem!==undefined&&!shown(w.from,w.fromItem))||(w.toItem!==undefined&&!shown(w.to,w.toItem)))continue;
+    if(w.from===w.to){ out.push({w,bracket:true}); continue; }
+    const pin={}, A=disp.BOX[w.from], B=disp.BOX[w.to];
+    if(w.fromItem!==undefined)pin.from=[A.col+A.cw,rowOf(w.from,w.fromItem)];
+    if(w.toItem!==undefined)pin.to=[B.col+B.cw,rowOf(w.to,w.toItem)];
+    out.push(Object.assign({w,from:pin.from,to:pin.to},R.wire(w,pin))); }
+  return out; }
+
+
+/* ---- session: the model plus what a running page keeps around it (the open boxes, the undo history) ----
+   The page and the headless replay both drive one of these, so the two cannot drift apart. The caller owns
+   everything else (drawing, storage, recording). root / expanded are replaced, not mutated: re-read them after a call. */
+function makeSession(root){
+  const S={root:root||normRoot({}),expanded:new Set()}; let history=[], hidx=-1;
+  const valid=list=>{ const v=new Set(allSubFids(S.root,"",[])); return new Set((list||[]).filter(f=>v.has(f))); };   // drop fids whose box / sub is gone
+  const under=(f,id)=>f===id||f.indexOf(id+"/")===0, vfail=error=>({ok:false,error});
+  S.state=()=>({v:4,root:serializeDiagram(S.root),expanded:[...S.expanded]});
+  S.reset=st=>{ const src=st&&stateRoot(st); if(!src)return false; S.root=buildDiagram(src); S.expanded=valid(st.expanded); return true; };
+  S.histInit=()=>{ history=[S.state()]; hidx=0; };
+  // Record a new committed state after a model command. False when nothing really changed.
+  S.commit=()=>{ const s=S.state(); if(hidx>=0&&JSON.stringify(history[hidx])===JSON.stringify(s))return false;
+    history=history.slice(0,hidx+1); history.push(s); if(history.length>80)history.shift(); hidx=history.length-1; return true; };
+  S.canUndo=()=>hidx>0; S.canRedo=()=>hidx<history.length-1;
+  S.undo=()=>{ if(!S.canUndo())return false; S.reset(history[--hidx]); return true; };
+  S.redo=()=>{ if(!S.canRedo())return false; S.reset(history[++hidx]); return true; };
+  // A model command, and what it means for the open boxes. Does not commit (the caller decides: see nc in a recording).
+  S.apply=cmd=>{ const r=apply(S.root,cmd); if(!r.ok)return r;
+    if(cmd.op==="load"){ S.root=r.root; S.expanded=valid(cmd.state.expanded); }
+    else if(cmd.op==="deleteBox")S.expanded=new Set([...S.expanded].filter(f=>!under(f,cmd.id)));
+    else if(cmd.op==="reparentBox"&&r.fid!==cmd.id)S.expanded=new Set([...S.expanded].map(f=>under(f,cmd.id)?r.fid+f.slice(cmd.id.length):f));
+    return r; };
+  // The view commands that change session state. Null for any other (pure view: select, zoom…).
+  S.view=cmd=>{ switch(cmd.op){
+    case "expand": { const b=boxByFid(S.root,cmd.id); if(!b||!b.sub)return vfail('expand: no box "'+cmd.id+'" with a sub-canvas');
+      S.expanded=new Set(S.expanded).add(cmd.id); return {ok:true}; }
+    case "collapse": { if(!S.expanded.has(cmd.id))return vfail('collapse: "'+cmd.id+'" is not expanded');
+      S.expanded=new Set([...S.expanded].filter(f=>f!==cmd.id)); return {ok:true}; }
+    case "expandAll": S.expanded=new Set(allSubFids(S.root,"",[])); return {ok:true};
+    case "collapseAll": S.expanded=new Set(); return {ok:true};
+    case "undo": return {ok:true,changed:S.undo()};
+    case "redo": return {ok:true,changed:S.redo()};
+    case "import": { const r=apply(S.root,{op:"load",state:cmd.state}); if(!r.ok)return r;
+      S.root=r.root; S.expanded=valid(cmd.state.expanded); if(!S.expanded.size)apply(S.root,{op:"normalize"});   // normalize only when collapsed
+      S.histInit(); return {ok:true}; }
+    default: return null; } };
+  return S; }
+return {VERSION,makeSession,makeRouter,display,routeDisplay,specterRoutes,itemRow,isSpecter,inferSide,unknownFields,BOX_PROPS,WIRE_PROPS,COMMANDS,QUERIES,TYPES,validate,catalog,apply,query,hash,hashFor,boxClassesInCss,addBoxClasses,BOX_KINDS,WIRE_KINDS,MARKERS,wireLook,rowCells,layoutLevel,layoutOverlaps,NEST_M,NEST_HEAD,normDiag,boxByFid,parentOf,allSubFids,
+        serializeDiagram,buildDiagram,normRoot,stateRoot,configText,spliceConfig,touches};
 })();
 </script>
 <script>
 "use strict";
 const SVGNS="http://www.w3.org/2000/svg";
-let BUILD="src-77a9ec1e23";   // build_pipeline.py stamps a unique value per deploy, so a redeploy ignores stale saved layouts
+let BUILD="src-419a3f3048";   // build_pipeline.py stamps a unique value per deploy, so a redeploy ignores stale saved layouts
+// EMBED is set by the page that opens a simplified window ({expanded, select}): this page is then the inside of that window
+let EMBED=null;
 let SOURCE=null;   // set by `daigram.mjs serve` when this page edits a .daigram.json — Save then writes the diagram back to that file
 const HTML_SRC="<!DOCTYPE html>\n"+document.documentElement.outerHTML;   // pristine page source (captured before any dynamic DOM) — used by "Save to file"
 
 /* ============================ CONFIG (edit this) ============================ */
 let GRID={"cols":28,"rows":13,"cell":54,"gap":5};
 let BOX={"client":{"n":"Client","s":"browser / app","cls":"","col":1,"row":1,"cw":4,"ch":2},"cdn":{"n":"CDN / Edge","s":"static assets","cls":"","col":1,"row":5,"cw":4,"ch":2},"gw":{"n":"API Gateway","s":"routing · rate-limit","cls":"blue","col":8,"row":1,"cw":4,"ch":2},"auth":{"n":"Auth Service","s":"tokens / sessions","cls":"blue","col":8,"row":5,"cw":4,"ch":2},"app":{"n":"App Service","s":"business logic","cls":"blue","col":15,"row":1,"cw":4,"ch":2},"worker":{"n":"Worker","s":"background jobs","cls":"blue","col":15,"row":5,"cw":4,"ch":2},"queue":{"n":"Queue","s":"message broker","cls":"db","col":15,"row":9,"cw":4,"ch":2},"db":{"n":"Database","s":"primary store","cls":"db","col":22,"row":1,"cw":4,"ch":2},"cache":{"n":"Cache","s":"in-memory","cls":"db","col":22,"row":5,"cw":4,"ch":2}};
-let W=[{"from":"client","to":"gw","label":"request","style":"f1"},{"from":"client","to":"cdn","label":"assets","style":"f2"},{"from":"cdn","to":"gw","label":"miss","style":"f2"},{"from":"gw","to":"auth","label":"verify","style":"blue"},{"from":"gw","to":"app","label":"route","style":"f1"},{"from":"app","to":"db","label":"query","style":"blue"},{"from":"app","to":"cache","label":"read/write","style":"f2"},{"from":"app","to":"queue","label":"enqueue","style":"f3"},{"from":"queue","to":"worker","label":"consume","style":"f3"},{"from":"worker","to":"db","label":"persist","style":"blue"}];
+let W=[{"id":"w0","from":"client","to":"gw","label":"request","style":"f1"},{"id":"w1","from":"client","to":"cdn","label":"assets","style":"f2"},{"id":"w2","from":"cdn","to":"gw","label":"miss","style":"f2"},{"id":"w3","from":"gw","to":"auth","label":"verify","style":"blue"},{"id":"w4","from":"gw","to":"app","label":"route","style":"f1"},{"id":"w5","from":"app","to":"db","label":"query","style":"blue"},{"id":"w6","from":"app","to":"cache","label":"read/write","style":"f2"},{"id":"w7","from":"app","to":"queue","label":"enqueue","style":"f3"},{"id":"w8","from":"queue","to":"worker","label":"consume","style":"f3"},{"id":"w9","from":"worker","to":"db","label":"persist","style":"blue"}];
 let ZONES=[{"col":0,"row":0,"cw":6,"ch":8,"label":"Client tier","kind":"eks"},{"col":7,"row":0,"cw":6,"ch":8,"label":"Edge / API","kind":"eks"},{"col":14,"row":0,"cw":6,"ch":12,"label":"Services","kind":"edge"},{"col":21,"row":0,"cw":6,"ch":8,"label":"Data","kind":""}];
 let DESC={"client":{"cat":"Client","d":"A browser or mobile app; the origin of every request.","eg":"Talks to the API Gateway (and the CDN for static assets)."},"cdn":{"cat":"Edge","d":"Serves cached static assets close to the user; falls back to origin on a miss.","eg":"e.g. images, JS/CSS bundles."},"gw":{"cat":"Edge / API","d":"Front door: routing, rate-limiting, TLS termination. Authenticates via the Auth service, then routes to app services.","pts":["Rate-limit + auth","Fan out to services"]},"auth":{"cat":"Service","d":"Issues and verifies tokens / sessions for the gateway.","eg":"e.g. JWT or opaque session tokens."},"app":{"cat":"Service","d":"Core business logic. Reads/writes the database and cache, and enqueues background work.","pts":["Query the database","Read-through the cache","Enqueue async jobs"]},"worker":{"cat":"Service","d":"Consumes queued messages and does background work (emails, exports, etc.), persisting results.","eg":"Scales independently of the request path."},"queue":{"cat":"Service · broker","d":"Decouples the request path from slow work.","eg":"e.g. a message broker topic."},"db":{"cat":"Data","d":"The primary system of record.","eg":"Written by both the app and the workers."},"cache":{"cat":"Data","d":"In-memory cache for hot reads and short-lived state.","eg":"Read-through / write-through from the app."}};
 let FLOWS=[{"label":"Request path","nodes":["client","gw","app","db"]},{"label":"Static assets","nodes":["client","cdn","gw"]},{"label":"Async work","nodes":["app","queue","worker","db"]}];
 /* =========================================================================== */
 
 /* ==================== INLINE EXPANDABLE BOXES ====================
-   A box may carry `sub:{GRID,BOX,W,ZONES,DESC,FLOWS}` — its own recursive canvas.
+   A box may carry `sub:{GRID,BOX,ZONES,DESC,FLOWS}` — its own recursive canvas (arrows are NOT per level: ROOT.W holds them all).
    Expand = enlarge IN PLACE: the sub-diagram renders inside the box at full size and the
    siblings are pushed right/below ("insert space") to make room. Multiple boxes + recursive,
    all on one canvas. ROOT (the tree, with base col/row/cw/ch) is the source of truth; the
    DISPLAY is either ROOT itself (collapsed) or a FLATTENED diagram (path-prefixed ids +
    container boxes) fed to the same renderer/router. EXPANDED holds the open fids. */
-let ROOT={GRID,BOX,W,ZONES,DESC,FLOWS};
+let ROOT=DaigramCore.normRoot({GRID,BOX,W,ZONES,DESC,FLOWS});   // arrows: one flat list (a CONFIG written by an older engine may still hold per-level W)
+GRID=BOX=W=ZONES=DESC=FLOWS=null;   // the CONFIG literals above are only the starting model: ROOT has it now. What is SHOWN is DISP (below) — never these names.
 let EXPANDED=new Set();                    // open fids, e.g. "b", "b/h3"
+// The model, the open boxes and the undo history live in one core session (the headless replay runs the same one).
+// ROOT / EXPANDED are the page's handles on it: syncSession() after every call that may replace them.
+const SESSION=DaigramCore.makeSession(ROOT);
+function syncSession(){ ROOT=SESSION.root; EXPANDED=SESSION.expanded; }
 const NEST_M=DaigramCore.NEST_M, NEST_HEAD=DaigramCore.NEST_HEAD;   // container interior margin + header rows
 const normDiag=d=>DaigramCore.normDiag(d,ROOT&&ROOT.GRID);
 const allSubFids=(D,prefix,out)=>DaigramCore.allSubFids(D,prefix,out);
 
-// The expanded-view layout lives in the core (DOM-free, testable headless): DaigramCore.layoutLevel.
-const layoutLevel=(D,prefix,depth)=>DaigramCore.layoutLevel(D,prefix,depth,EXPANDED,ROOT.GRID);
-function buildDisplay(){
-  const L=layoutLevel(ROOT,"",0), M=2, BOXd={}, Wd=[], Zd=[], Dd={};
-  for(const b of L.boxes){ BOXd[b.fid]={n:b.n,s:b.s,cls:b.cls,col:b.col+M,row:b.row+M,cw:b.cw,ch:b.ch,
-    _depth:b.depth,_container:b.container,_hasSub:b.hasSub,_fid:b.fid,
-    _base:b._basebox,_diag:b._diag,_ox:(b.col+M)-b._basebox.col,_oy:(b.row+M)-b._basebox.row};   // exact display→base: base = display − _o
-    for(const k of DaigramCore.BOX_PROPS)if(b[k]!==undefined)BOXd[b.fid][k]=b[k];
-    if(b.desc)Dd[b.fid]=b.desc; }
-  for(const w of L.wires) if(BOXd[w.from]&&BOXd[w.to]){ const A=BOXd[w.from];   // an explicit path is level-local: shift it with its level (wirePoints drops it if the reflow broke it)
-    Wd.push(Object.assign({},w,{path:w.path?w.path.map(([c,r])=>[c+A._ox,r+A._oy]):undefined,row:w.row!==undefined?w.row+A._oy:undefined})); }
-  for(const z of L.zones) Zd.push({col:z.col+M,row:z.row+M,cw:z.cw,ch:z.ch,label:z.label,kind:z.kind,dividers:z.dividers});
-  return {GRID:{cols:Math.max(12,L.w+3*M),rows:Math.max(8,L.h+3*M),cell:ROOT.GRID.cell,gap:ROOT.GRID.gap},
-          BOX:BOXd, W:Wd, ZONES:Zd, DESC:Dd, FLOWS:ROOT.FLOWS};
-}
+// The expanded view (layout + flattening) lives in the core, DOM-free: DaigramCore.display.
+/* DISP = what is shown right now: {GRID,BOX,W,ZONES,DESC,FLOWS}. Nothing open → the root level itself (ROOT's own
+   objects); else a flattened copy (DaigramCore.display). render() replaces it; everything that draws or hit-tests reads it. */
+let DISP=DaigramCore.display(ROOT,EXPANDED);
+let ROOT_ORIGIN=[0,0];   // display cell of the root level's (0,0) (collapsed: the display IS the root)
 /* render(): collapsed -> ROOT live (editable); expanded -> flattened display (view overlay). */
+let WIRED=new Set();   // fids with an arrow on them or inside them (the ones that can be simplified)
+function computeWired(){ WIRED=new Set(); for(const w of ROOT.W)for(const f of [w.from,w.to]){ const p=f.split("/"); for(let k=1;k<=p.length;k++)WIRED.add(p.slice(0,k).join("/")); } }
 function render(){
-  const disp = EXPANDED.size===0
-    ? {GRID:ROOT.GRID,BOX:ROOT.BOX,W:ROOT.W,ZONES:ROOT.ZONES,DESC:ROOT.DESC,FLOWS:ROOT.FLOWS}
-    : buildDisplay();
-  GRID=disp.GRID; BOX=disp.BOX; W=disp.W; ZONES=disp.ZONES; DESC=disp.DESC; FLOWS=disp.FLOWS;
+  computeWired();
+  DISP=DaigramCore.display(ROOT,EXPANDED); ROOT_ORIGIN=DISP.origin;
   { const exp=EXPANDED.size>0, grown=[];   // engine auto-scale: log the projection (containers grown to fit + re-normalized) at the same level as user actions
-    if(exp)for(const fid in BOX){const b=BOX[fid];if(b._container&&b._base&&(b.cw>b._base.cw||b.ch>b._base.ch))grown.push({fid,base:[b._base.cw,b._base.ch],disp:[b.cw,b.ch]});}
-    if(typeof rec==="function")rec(exp?"autoscale":"render",{cat:"engine",expanded:exp,grid:[GRID.cols,GRID.rows],grown,boxes:recSnap()}); }
-  selBox=null; pinned=null; pinnedFlow=null;
+    if(exp)for(const fid in DISP.BOX){const b=DISP.BOX[fid];if(b._container&&b._base&&(b.cw>b._base.cw||b.ch>b._base.ch))grown.push({fid,base:[b._base.cw,b._base.ch],disp:[b.cw,b.ch]});}
+    if(typeof rec==="function")rec(exp?"autoscale":"render",{cat:"engine",expanded:exp,grid:[DISP.GRID.cols,DISP.GRID.rows],grown,boxes:recSnap()}); }
+  selBox=null; pinned=null; pinnedFlow=null; pinnedWire=null;
   sizeStage(); renderZones(); buildBoxes(); routeAndDraw();
   if(editMode)drawGridOverlay();
   reset(); clearLevers();
   if(fitMode)doFit(); else applyZoom();
 }
-function expandAll(){ EXPANDED=new Set(allSubFids(ROOT,"",[])); render(); autosave(); }
-function collapseAll(){ if(!EXPANDED.size)return; EXPANDED.clear(); render(); autosave(); }
-/* the ⤢/⤡/＋ button on a box (id here is the BOX key = fid in display, plain id when collapsed) */
+/* the ⤢/⤡/＋ button on a box (id here is the DISP.BOX key = fid in display, plain id when collapsed) */
+const rootWire=id=>ROOT.W.find(w=>w.id===id);
 function boxExpandBtn(id){
-  const b=BOX[id]; if(!b)return; const has=(b._hasSub!==undefined?b._hasSub:!!b.sub);
+  const b=DISP.BOX[id]; if(!b)return; const has=(b._hasSub!==undefined?b._hasSub:!!b.sub);
   if(!has){ if(editMode)dispatch({op:"addSub",id},{src:"ui"}); return; }  // no sub → (edit only) create a stub
   dispatch({op:EXPANDED.has(id)?"collapse":"expand",id},{src:"ui"});   // has a sub → expand / collapse in BOTH view and edit mode
 }
 
-const stage=document.getElementById("stage"), gridSvg=document.getElementById("grid"), wiresEl=document.getElementById("wires");
+const stage=document.getElementById("stage"), gridSvg=document.getElementById("grid"), wiresEl=document.getElementById("wires"), specEl=document.getElementById("specters");
 let STAGE_W, STAGE_H;
-function sizeStage(){ STAGE_W=GRID.cols*GRID.cell; STAGE_H=GRID.rows*GRID.cell;
+function sizeStage(){ STAGE_W=DISP.GRID.cols*DISP.GRID.cell; STAGE_H=DISP.GRID.rows*DISP.GRID.cell;
   stage.style.width=STAGE_W+"px"; stage.style.height=STAGE_H+"px";
-  gridSvg.setAttribute("viewBox","0 0 "+STAGE_W+" "+STAGE_H); wiresEl.setAttribute("viewBox","0 0 "+STAGE_W+" "+STAGE_H); }
+  gridSvg.setAttribute("viewBox","0 0 "+STAGE_W+" "+STAGE_H); wiresEl.setAttribute("viewBox","0 0 "+STAGE_W+" "+STAGE_H); specEl.setAttribute("viewBox","0 0 "+STAGE_W+" "+STAGE_H); }
 
 /* ---- geometry ---- */
-const cell=()=>GRID.cell, gap=()=>GRID.gap;
-const cx=c=>c*GRID.cell+GRID.cell/2, cy=r=>r*GRID.cell+GRID.cell/2;
-function boxRect(b){return{x:b.col*GRID.cell+GRID.gap/2, y:b.row*GRID.cell+GRID.gap/2, w:b.cw*GRID.cell-GRID.gap, h:b.ch*GRID.cell-GRID.gap};}
+const cell=()=>DISP.GRID.cell, gap=()=>DISP.GRID.gap;
+const cx=c=>c*DISP.GRID.cell+DISP.GRID.cell/2, cy=r=>r*DISP.GRID.cell+DISP.GRID.cell/2;
+function boxRect(b){return{x:b.col*DISP.GRID.cell+DISP.GRID.gap/2, y:b.row*DISP.GRID.cell+DISP.GRID.gap/2, w:b.cw*DISP.GRID.cell-DISP.GRID.gap, h:b.ch*DISP.GRID.cell-DISP.GRID.gap};}
 function borderPt(b, side, atCell){const R=boxRect(b);
   if(side==="r")return[R.x+R.w, cy(atCell[1])];
   if(side==="l")return[R.x, cy(atCell[1])];
   if(side==="t")return[cx(atCell[0]), R.y];
   return[cx(atCell[0]), R.y+R.h];}
-function inferSide(b, c){ if(c[0]>=b.col+b.cw)return"r"; if(c[0]<b.col)return"l"; if(c[1]>=b.row+b.ch)return"b"; return"t"; }
+const inferSide=DaigramCore.inferSide;
 
 /* ============================ UML SHAPES ============================
    A box's `kind` picks how it is drawn. Rectangle kinds (class, state, component…) keep the box's CSS
@@ -851,9 +1276,9 @@ function shapeSvg(k,w,h,b){
     case "port": return `<rect x="${cx-7}" y="${cy-7}" width="14" height="14" ${F}/>`;
     case "provided": return `<circle cx="${cx}" cy="${cy}" r="${r}" ${F}/>`;
     case "required": return `<path d="M${cx-r*.2},${cy-r} A${r},${r} 0 0 1 ${cx-r*.2},${cy+r}" ${S}/>`;
-    case "lifeline": { const hh=Math.min(h,GRID.cell-GRID.gap); let o=`<rect x="1" y="1" width="${w-2}" height="${hh-2}" rx="3" ${F}/>`;
+    case "lifeline": { const hh=Math.min(h,DISP.GRID.cell-DISP.GRID.gap); let o=`<rect x="1" y="1" width="${w-2}" height="${hh-2}" rx="3" ${F}/>`;
       if(h>hh)o+=`<path d="M${cx},${hh} V${h}" fill="none" stroke="var(--kbd)" stroke-width="1.3" stroke-dasharray="6 4"/>`;
-      for(const [a,z] of (b.acts||[])){ const y0=Math.max(hh,a*GRID.cell-GRID.gap/2), y1=Math.min(h,(z+1)*GRID.cell-GRID.gap/2); if(y1>y0)o+=`<rect x="${cx-6}" y="${y0}" width="12" height="${y1-y0}" ${F}/>`; }
+      for(const [a,z] of (b.acts||[])){ const y0=Math.max(hh,a*DISP.GRID.cell-DISP.GRID.gap/2), y1=Math.min(h,(z+1)*DISP.GRID.cell-DISP.GRID.gap/2); if(y1>y0)o+=`<rect x="${cx-6}" y="${y0}" width="12" height="${y1-y0}" ${F}/>`; }
       return o; }
     case "component": return `<g transform="translate(${w-27},6)"><rect x="5" y="0" width="16" height="19" ${F}/><rect x="0" y="4" width="9" height="4" ${F}/><rect x="0" y="11" width="9" height="4" ${F}/></g>`;
     case "artifact": return `<path d="M${w-24},5 h10 l6,6 v15 h-16 Z" ${F}/><path d="M${w-14},5 v6 h6" ${S}/>`;
@@ -873,26 +1298,45 @@ function shapeEdge(b,side,p){ const k=kindOf(b); if(k==="box")return p;
   return p; }
 // Rebuild a box's inner structure when its kind (or having code) changes; keeps the ⤢ button.
 function ensureInner(el,b){ const k=kindOf(b), key=k+"|"+(b.code?1:0); if(el._key===key)return; el._key=key;
-  const exp=el.querySelector(".boxexp"); el.innerHTML="";
+  const keep=[...el.querySelectorAll(":scope>.boxexp,:scope>.boxsimp")]; el.innerHTML="";
   let html=k==="box"?`<div class="n"></div><div class="s"></div>`
     :CLASSLIKE.has(k)?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="cp at"></div><div class="cp op"></div>`
+    :k==="crc"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="crc"></div>`
+    :k==="list"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="items"></div>`
     :k==="state"?`<div class="hd"><div class="st"></div><div class="n"></div><div class="s"></div></div><div class="cp at"></div>`
     :`<div class="st"></div><div class="n"></div><div class="s"></div>`;
   if(b.code)html+=`<pre class="codepre"></pre>`;
   if(k!=="box")html+=`<svg class="deco"></svg>`;
-  el.insertAdjacentHTML("beforeend",html); if(exp)el.appendChild(exp); }
+  el.insertAdjacentHTML("beforeend",html); keep.forEach(x=>el.appendChild(x)); }
+// A CRC card: row i pairs responsibility resp[i] with the collaborators it needs, collab[i] ("A, B"; "" = none), so each
+// left line sits next to its own collaborators. Extra collab rows (more collab than resp) get an empty left cell.
+function fillCrc(c,resp,collab){ c.textContent="";
+  const add=(cls,txt)=>{ const d=document.createElement("div"); d.className=cls; if(txt!==undefined){ d.textContent=txt; d.title=txt; } c.appendChild(d); return d; };
+  add("ch","Responsibilities"); add("ch","Collaborators");
+  const n=Math.max(resp.length,collab.length);
+  if(!n){ add("r","—"); add("c"); return; }
+  for(let i=0;i<n;i++){ add("r",resp[i]||""); const cell=add("c");
+    for(const name of String(collab[i]||"").split(/,\s*/).filter(Boolean)){ const d=document.createElement("div"); d.textContent=name; cell.appendChild(d); } } }
+// A list box: one line per item (data-i = its index, which is what select / setDesc item address).
+// Each line ends in a dot (.dot): where its specter arrows leave from; lit (.has) when the item has any shown.
+function fillList(c,items,fid){ c.textContent=""; const has=new Set();
+  for(const w of DISP.W){ if(w.from===fid&&w.fromItem!==undefined)has.add(w.fromItem); if(w.to===fid&&w.toItem!==undefined)has.add(w.toItem); }
+  items.forEach((t,i)=>{ const d=document.createElement("div"); d.className="it"+(has.has(i)?" has":""); d.dataset.i=i; d.textContent=t; d.title=t;
+    const dot=document.createElement("span"); dot.className="dot"; d.appendChild(dot); c.appendChild(d); }); }
 let kindColors=new Map();   // "cls|container" -> [fill, stroke] read from the box CSS (works for a page's own classes too)
 function fillBox(el,b,R){ const k=kindOf(b);
   ensureInner(el,b);
   for(const c of [...el.classList])if(c.indexOf("k-")===0&&c!=="k-"+k)el.classList.remove(c);
-  el.classList.add("k-"+k); el.classList.toggle("uml",CLASSLIKE.has(k)); el.classList.toggle("pseudo",PSEUDO.has(k)); el.classList.toggle("abstract",!!b.abstract);
+  el.classList.add("k-"+k); el.classList.toggle("uml",CLASSLIKE.has(k)||k==="crc"||k==="list"); el.classList.toggle("pseudo",PSEUDO.has(k)); el.classList.toggle("abstract",!!b.abstract);
   el.querySelector(".n").textContent=b.n; el.querySelector(".s").textContent=b.s||"";
   const st=el.querySelector(".st"); if(st){ const t=stereoText(b); st.textContent=t; st.style.display=t?"":"none"; }
   const comp=(sel,list,always)=>{ const c=el.querySelector(sel); if(!c)return; const has=list&&list.length;
     c.textContent=has?list.join("\n"):""; c.className="cp "+sel.slice(4)+(has?"":(always?" empty":" none")); };
   comp(".cp.at",b.attrs,k==="class"); comp(".cp.op",b.ops,k==="class");
+  if(k==="list")fillList(el.querySelector(".items"),b.items||[],el.dataset.id);
+  if(k==="crc")fillCrc(el.querySelector(".crc"),b.resp||[],b.collab||[]);
   const pre=el.querySelector(".codepre"); if(pre)pre.textContent=b.code||"";
-  if(k==="lifeline")el.style.setProperty("--hh",Math.min(R.h,GRID.cell-GRID.gap)+"px");
+  if(k==="lifeline")el.style.setProperty("--hh",Math.min(R.h,DISP.GRID.cell-DISP.GRID.gap)+"px");
   const svg=el.querySelector("svg.deco"); if(!svg)return;
   const ck=(b.cls||"")+"|"+(b._container?1:0); let col=kindColors.get(ck);
   if(!col){ el.classList.remove("shaped"); const cs=getComputedStyle(el); col=[cs.backgroundColor,cs.borderTopColor]; kindColors.set(ck,col); }
@@ -902,101 +1346,15 @@ function fillBox(el,b,R){ const k=kindOf(b);
   svg.innerHTML=shapeSvg(k,R.w,R.h,b); }
 
 /* ============================ GRID ROUTER (tested) ============================ */
-function makeEngine(){
-  const {cols,rows}=GRID, key=(c,r)=>r*cols+c, inb=(c,r)=>c>=0&&c<cols&&r>=0&&r<rows;
-  const boxCells=new Set();
-  // Container backdrops (expanded boxes) are transparent groupings that ENCLOSE their children —
-  // don't treat them as obstacles, or wires between those children have no path and fall back to
-  // the box-crossing last resort (rendered red-dashed). Only leaf boxes block routing.
-  for(const id in BOX){const b=BOX[id]; if(b._container)continue;
-    for(let c=b.col;c<b.col+b.cw;c++)for(let r=b.row;r<b.row+b.ch;r++)boxCells.add(key(c,r));}
-  const isBox=(c,r)=>boxCells.has(key(c,r));
-  const hOcc=new Set(), vOcc=new Set();
-  const freeH=(c,r)=>!hOcc.has(key(c,r)), freeV=(c,r)=>!vOcc.has(key(c,r));
-  function autoSides(a,b){const dx=(b.col+b.cw/2)-(a.col+a.cw/2), dy=(b.row+b.ch/2)-(a.row+a.ch/2);
-    if(Math.abs(dx)>=Math.abs(dy))return dx>=0?["r","l"]:["l","r"]; return dy>=0?["b","t"]:["t","b"];}
-  const ALL_SIDES=["r","l","b","t"];
-  function sideCells(b,side){const out=[];
-    if(side==="r")for(let r=b.row;r<b.row+b.ch;r++)out.push([b.col+b.cw,r]);
-    if(side==="l")for(let r=b.row;r<b.row+b.ch;r++)out.push([b.col-1,r]);
-    if(side==="b")for(let c=b.col;c<b.col+b.cw;c++)out.push([c,b.row+b.ch]);
-    if(side==="t")for(let c=b.col;c<b.col+b.cw;c++)out.push([c,b.row-1]);
-    return out.filter(([c,r])=>inb(c,r)&&!isBox(c,r));}
-  // Center-bias: 0 at the middle of a side, rising toward CENTER_WEIGHT at either end — so the router
-  // prefers to leave/enter dead-center of a side (away from the box's rounded corners) but still uses
-  // a corner cell with no hard cliff when nothing else is reachable (e.g. a 1-cell-tall side).
-  const CENTER_WEIGHT=2.5;
-  function centerTax(len,i){ if(len<=1)return 0; const mid=(len-1)/2; return CENTER_WEIGHT*Math.abs(i-mid)/mid; }
-  const orient=s=>(s==="l"||s==="r")?"H":"V";
-  // dir ("H"/"V") is only consulted for a 1-cell path — a direct pass-through between two adjacent
-  // boxes has no interior segment to infer direction from, but must still occupy its one lane cell,
-  // or a later wire converging on the same cell/row never sees it as taken (full overlap).
-  function commit(cells,dir){
-    if(cells.length<2){ if(cells.length===1&&dir){const[c,r]=cells[0]; (dir==="H"?hOcc:vOcc).add(key(c,r));} return; }
-    for(let i=0;i<cells.length-1;i++){const[c1,r1]=cells[i],[c2,r2]=cells[i+1];
-      if(r1===r2){hOcc.add(key(c1,r1));hOcc.add(key(c2,r2));}else{vOcc.add(key(c1,r1));vOcc.add(key(c2,r2));}}
-  }
-  // One A* search for a single fixed (fromSide,toSide) pair. Center-bias is seeded into each candidate
-  // start cell's initial cost and added to the goal cell's final cost, so it competes on equal footing
-  // with path length + the existing per-turn penalty instead of being a separate, disconnected pass.
-  function searchSide(A,B,fromSide,toSide,relax){
-    const okH=(c,r)=>relax||freeH(c,r), okV=(c,r)=>relax||freeV(c,r);
-    const starts=sideCells(A,fromSide), goals=sideCells(B,toSide);
-    if(!starts.length||!goals.length)return null;
-    const goalTax=new Map(goals.map(([c,r],i)=>[key(c,r),centerTax(goals.length,i)]));
-    const gh=(c,r)=>Math.min.apply(null,goals.map(([gc,gr])=>Math.abs(gc-c)+Math.abs(gr-r)));
-    const sdir=orient(fromSide)==="H"?0:1, skey=(c,r,d)=>(r*cols+c)*2+d;
-    const g=new Map(), came=new Map(), open=[], TURN=2;
-    starts.forEach(([c,r],i)=>{ if(sdir===0&&!okH(c,r))return; if(sdir===1&&!okV(c,r))return;
-      const s=skey(c,r,sdir), c0=centerTax(starts.length,i);
-      g.set(s,c0); open.push({c,r,d:sdir,f:c0+gh(c,r),s}); });
-    const goalSet=new Set(goals.map(([c,r])=>key(c,r)));
-    let goal=null;
-    while(open.length){
-      let bi=0;for(let i=1;i<open.length;i++)if(open[i].f<open[bi].f||(open[i].f===open[bi].f&&open[i].s<open[bi].s))bi=i;
-      const cur=open.splice(bi,1)[0];
-      if(goalSet.has(key(cur.c,cur.r))){goal=cur;break;}
-      const cg=g.get(cur.s);
-      for(const[dc,dr,nd]of[[1,0,0],[-1,0,0],[0,1,1],[0,-1,1]]){
-        const nc=cur.c+dc,nr=cur.r+dr; if(!inb(nc,nr)||isBox(nc,nr))continue;
-        if(nd===0&&(!okH(cur.c,cur.r)||!okH(nc,nr)))continue;
-        if(nd===1&&(!okV(cur.c,cur.r)||!okV(nc,nr)))continue;
-        const ng=cg+1+(nd!==cur.d?TURN:0), ns=skey(nc,nr,nd);
-        if(!g.has(ns)||ng<g.get(ns)){g.set(ns,ng);came.set(ns,cur.s);open.push({c:nc,r:nr,d:nd,f:ng+gh(nc,nr),s:ns});}
-      }
-    }
-    if(!goal)return null;
-    const cells=[]; let s=goal.s;
-    while(s!==undefined){const c=Math.floor(s/2)%cols, r=Math.floor(Math.floor(s/2)/cols); cells.unshift([c,r]); s=came.get(s);}
-    return {cells,fromSide,toSide,cost:g.get(goal.s)+(goalTax.get(key(goal.c,goal.r))||0)};
-  }
-  // Try every (fromSide,toSide) combination (unless the caller pins one) and keep the cheapest —
-  // path length + turn penalty + both ends' center-bias — so side selection and pathing are optimized
-  // jointly instead of picking a side up front from box centers alone (the old autoSides-then-path split).
-  function route(fromId,toId,fromSide,toSide,relax){
-    const A=BOX[fromId],B=BOX[toId]; if(!A||!B)return null;
-    function searchCombos(fromSides,toSides){
-      let found=null;
-      for(const fs of fromSides)for(const ts of toSides){
-        const r=searchSide(A,B,fs,ts,relax);
-        if(r&&(!found||r.cost<found.cost))found=r;
-      }
-      return found;
-    }
-    let picked=searchCombos(fromSide?[fromSide]:ALL_SIDES, toSide?[toSide]:ALL_SIDES);
-    if(!picked&&(fromSide||toSide))picked=searchCombos(ALL_SIDES,ALL_SIDES);   // pinned side had nothing free — fall back to a full search
-    if(!picked)return null;
-    commit(picked.cells,orient(picked.fromSide));
-    return picked;
-  }
-  return {route,commit,isBox,autoSides,inb};
-}
+// The router itself is in the core (DaigramCore.makeRouter: DOM-free, runs headless — query "routes"). It works in
+// cells; the page turns its cells into pixels and SVG.
+const makeEngine=()=>DaigramCore.makeRouter(DISP.BOX,DISP.GRID);
 
 /* ---- routing + drawing all wires ---- */
 let wireNodes=[];
 /* Arrow-end markers: one per (marker type × wire style colour). All point along +x with the tip at refX;
    orient="auto-start-reverse" makes the same marker work as a tail (marker-start) pointing back out. */
-const WIRE_COLORS={"":"#3fb950bb",blue:"#58a6ffcc",f1:"#2dd4bf",f2:"#c084fc",f3:"#f0a35e"}, MARK_BG="#0e1116";
+const WIRE_COLORS={"":"#3fb950bb",blue:"#58a6ffcc",f1:"#2dd4bf",f2:"#c084fc",f3:"#f0a35e",spec:"#c4b5fd"}, MARK_BG="#0e1116";
 const MARK_SHAPES={
   arrow:   [13,10,5,c=>`<path d="M0,0 L11,5 L0,10 Z" fill="${c}"/>`],
   open:    [13,11,6,c=>`<path d="M1,1 L11,6 L1,11" fill="none" stroke="${c}" stroke-width="1.6"/>`],
@@ -1012,58 +1370,47 @@ function markers(){ let o="<defs>";
   for(const type in MARK_SHAPES){ const [sz,rx,ry,draw]=MARK_SHAPES[type];
     for(const st in WIRE_COLORS)o+=`<marker id="${markerId(type,st)}" markerWidth="${sz}" markerHeight="${sz}" refX="${rx}" refY="${ry}" orient="auto-start-reverse" markerUnits="userSpaceOnUse">${draw(WIRE_COLORS[st])}</marker>`; }
   return o+"</defs>"; }
+// One arrow in pixels: the router's cells → points, with both ends on the boxes' outlines.
 function wirePoints(w){
-  const A=BOX[w.from], B=BOX[w.to]; if(!A||!B)return null;
-  let cells, fs, ts, warn=false;
-  const rc=w.row!==undefined&&rowFits(A,B,w.row);
-  if(rc){   // a horizontal arrow on a given row (sequence message / self-message)
-    ENG.commit(rc.cells,"H");
-    const pts=rc.cells.map(([c,r])=>[cx(c),cy(r)]);
-    pts.unshift(endPt(A,rc.fs,[0,w.row])); pts.push(endPt(B,rc.ts,[0,rc.endRow]));
-    return {pts,fs:rc.fs,ts:rc.ts,warn};
-  }
-  if(w.path&&w.path.length&&pathFits(w.path,A,B)){ cells=w.path.map(a=>[a[0],a[1]]); fs=inferSide(A,cells[0]); ts=inferSide(B,cells[cells.length-1]); ENG.commit(cells,(fs==="l"||fs==="r")?"H":"V"); }
-  else { let r=ENG.route(w.from,w.to,w.fromSide,w.toSide);
-    if(!r){ r=ENG.route(w.from,w.to,w.fromSide,w.toSide,true); } // relaxed: still routes AROUND boxes (may share a lane) — valid, NOT a warning
-    if(!r){ // last resort — only if no box-avoiding orthogonal path exists at all (target enclosed)
-      const[afs,ats]=ENG.autoSides(A,B); fs=w.fromSide||afs; ts=w.toSide||ats; warn=true;
-      const bp=endPt(A,fs,[A.col+ (fs==="r"?A.cw:0), A.row]); const bq=endPt(B,ts,[B.col,B.row]);
-      return {pts:[bp,[bq[0],bp[1]],bq], fs, ts, warn};
-    }
-    cells=r.cells; fs=r.fromSide; ts=r.toSide;
-  }
-  const pts=cells.map(([c,r])=>[cx(c),cy(r)]);
-  pts.unshift(endPt(A,fs,cells[0]));
-  pts.push(endPt(B,ts,cells[cells.length-1]));
+  const r=ENG.wire(w); if(!r)return null;
+  const A=DISP.BOX[w.from], B=DISP.BOX[w.to], {fs,ts,warn}=r;
+  if(warn){ const bp=endPt(A,fs,[A.col+ (fs==="r"?A.cw:0), A.row]), bq=endPt(B,ts,[B.col,B.row]);
+    return {pts:[bp,[bq[0],bp[1]],bq], fs, ts, warn}; }
+  const pts=r.cells.map(([c,rr])=>[cx(c),cy(rr)]), row=r.row!==undefined;
+  pts.unshift(endPt(A,fs,row?[0,r.row]:r.cells[0]));
+  pts.push(endPt(B,ts,row?[0,r.endRow]:r.cells[r.cells.length-1]));
   return {pts, fs, ts, warn};
 }
 const endPt=(b,side,cell)=>shapeEdge(b,side,borderPt(b,side,cell));
-// A row arrow is drawn on its row only while both boxes still span it and the cells between are free.
-function rowFits(A,B,row){ const rc=DaigramCore.rowCells(A,B,row); if(!rc)return null;
-  if(row<A.row||row>=A.row+A.ch||rc.endRow<B.row||rc.endRow>=B.row+B.ch)return null;
-  return rc.cells.some(([c,r])=>ENG.isBox(c,r))?null:rc; }
-// An explicit path is used only while it still connects A to B without entering a leaf box
-// (an expand reflow can move one end away); otherwise the wire is auto-routed instead.
-function pathFits(path,A,B){ const T=DaigramCore.touches, s=path[0], e=path[path.length-1];
-  return T(A,s[0],s[1])&&T(B,e[0],e[1])&&!path.some(([c,r])=>ENG.isBox(c,r)); }
 function routeAndDraw(){
   ENG=makeEngine();
   wiresEl.innerHTML=markers();
   wireNodes=[];
-  W.forEach((w,i)=>{
+  DISP.W.forEach((w,i)=>{
+    if(w.tag&&HIDDEN_TAGS.has(w.tag))return;   // switched off in the tag bar: not drawn, and its lanes are free for the others
+    if(DaigramCore.isSpecter(w))return;         // a specter: drawn on its own layer, only while its item is selected
     const info=wirePoints(w); if(!info)return;
-    const st=WIRE_COLORS[w.style]?w.style:"", look=DaigramCore.wireLook(w), P=info.pts, d="M"+P.map(a=>a[0].toFixed(1)+","+a[1].toFixed(1)).join(" L");
+    wireNodes.push(drawArrow(wiresEl,w,info.pts,{wi:i,warn:info.warn}));
+  });
+  drawSpecters();
+}
+const pathD=P=>"M"+P.map(a=>a[0].toFixed(1)+","+a[1].toFixed(1)).join(" L");
+// One arrow into an SVG layer: its line, a wide invisible hit line (click / delete), its labels.
+// o.wi = index in DISP.W (normal arrows); o.specter = a specter (own colour; its hit line skips the stub inside its box).
+function drawArrow(layer,w,P,o){
+    const st=o.specter&&!w.style?"spec":(WIRE_COLORS[w.style]?w.style:""), look=DaigramCore.wireLook(w), d=pathD(P);
     const path=document.createElementNS(SVGNS,"path");
-    path.setAttribute("class","wire"+(st?(" "+st):"")+(look.line!=="solid"?" "+look.line:"")+(info.warn?" warn":"")); path.setAttribute("d",d);
+    path.setAttribute("class","wire"+(st&&st!=="spec"?(" "+st):"")+(o.specter?" specter":"")+(look.line!=="solid"&&!o.specter?" "+look.line:"")+(o.warn?" warn":"")+(w.id===pinnedWire?" sel":"")); path.setAttribute("d",d);
     if(look.head!=="none")path.setAttribute("marker-end","url(#"+markerId(look.head,st)+")");
     if(look.tail!=="none")path.setAttribute("marker-start","url(#"+markerId(look.tail,st)+")");
-    wiresEl.appendChild(path);
-    const hit=document.createElementNS(SVGNS,"path"); hit.setAttribute("class","hit"); hit.setAttribute("d",d);
-    hit.dataset.wi=i; wiresEl.appendChild(hit);
+    layer.appendChild(path);
+    const hit=document.createElementNS(SVGNS,"path"); hit.setAttribute("class","hit");
+    hit.setAttribute("d",o.specter?pathD(P.slice(w.fromItem!==undefined?1:0,w.toItem!==undefined?-1:undefined)):d);
+    hit.dataset.wid=w.id; if(o.wi!==undefined)hit.dataset.wi=o.wi; layer.appendChild(hit);
     const texts=[];   // [bg, fg] pairs, toggled together by highlight
     const put=(txt,x,y,anchor,extra)=>{ for(const bg of [true,false]){ const t=document.createElementNS(SVGNS,"text");
         t.setAttribute("text-anchor",anchor); t.setAttribute("class","wlabel"+(bg?" bg":(st?" "+st:""))+(extra?" "+extra:"")); t.setAttribute("x",x); t.setAttribute("y",y); t.textContent=txt;
-        wiresEl.appendChild(t); texts.push(t); } };
+        layer.appendChild(t); texts.push(t); } };
     const label=[look.stereo,w.label].filter(Boolean).join(" ");
     if(label){ const k=Math.max(1,Math.floor(P.length/2)), a=P[k-1], b=P[k];   // middle of the middle segment
       put(label,(a[0]+b[0])/2,(a[1]+b[1])/2-4,"middle"); }
@@ -1073,45 +1420,85 @@ function routeAndDraw(){
       put(txt,x,y,uy!==0?"start":(ux>0?"start":"end"),"end"); };
     if(w.fromLabel&&P.length>1)endLabel(w.fromLabel,P[0],P[1]);
     if(w.toLabel&&P.length>1)endLabel(w.toLabel,P[P.length-1],P[P.length-2]);
-    wireNodes.push({path,texts,from:w.from,to:w.to,wi:i});
-  });
+    return {path,texts,from:w.from,to:w.to,wi:o.wi,id:w.id};
 }
+/* ---- specter arrows: drawn only for the pinned list item (or a pinned specter arrow), on their own layer and router ---- */
+let specNodes=[];
+// Centre of an item's dot, in stage pixels (clamped into the list's visible area when the list is scrolled).
+function dotAt(fid,i){ const el=boxEls[fid], it=el&&el.querySelector('.it[data-i="'+i+'"]'); if(!it||!it.offsetParent)return null;
+  const sr=stage.getBoundingClientRect(), r=it.querySelector(".dot").getBoundingClientRect(), L=it.parentElement.getBoundingClientRect();
+  const y=Math.max(L.top+4,Math.min(L.bottom-4,r.top+r.height/2));
+  return [(r.left+r.width/2-sr.left)/zoom,(y-sr.top)/zoom]; }
+const dotRow=(fid,i)=>{ const p=dotAt(fid,i); return p?Math.floor(p[1]/DISP.GRID.cell):DaigramCore.itemRow(DISP.BOX[fid],i,DISP.GRID); };
+// Router cells → points: an item end starts at its dot and runs level with it until the route first turns.
+function specterPts(r){ const w=r.w, A=DISP.BOX[w.from], B=DISP.BOX[w.to];
+  let a=w.fromItem!==undefined?dotAt(w.from,w.fromItem):null, z=w.toItem!==undefined?dotAt(w.to,w.toItem):null;
+  if(r.bracket){ if(!a||!z)return null; const xo=boxRect(A).x+boxRect(A).w+DISP.GRID.cell*.42; return [a,[xo,a[1]],[xo,z[1]],z]; }   // two items of one box: a bracket beside it
+  if(r.warn||!r.cells){ const p=a||endPt(A,r.fs,[A.col+(r.fs==="r"?A.cw:0),A.row]), q=z||endPt(B,r.ts,[B.col,B.row]); return [p,[q[0],p[1]],q]; }
+  const C=r.cells, P=C.map(([c,y])=>[cx(c),cy(y)]);
+  if(a&&C[0][0]!==A.col+A.cw)a=null; if(z&&C[C.length-1][0]!==B.col+B.cw)z=null;   // the route had to leave from another side: start at the box edge, not the dot
+  if(a)for(let i=0;i<C.length&&C[i][1]===C[0][1];i++)P[i][1]=a[1];
+  if(z)for(let i=C.length-1;i>=0&&C[i][1]===C[C.length-1][1];i--)P[i][1]=z[1];
+  // a box end (not an item) on a left / right side meets the line at the height it arrives at, when that is on the box:
+  // the run next to an item end sits at the item's height, a little off the middle of the grid row
+  const level=(b,side,cell,y)=>{ const e=endPt(b,side,cell), R=boxRect(b); return (side==="l"||side==="r")&&y>R.y+2&&y<R.y+R.h-2?[e[0],y]:e; };
+  const p0=a||level(A,r.fs,C[0],P[0][1]), pN=z||level(B,r.ts,C[C.length-1],P[P.length-1][1]);
+  P.unshift(p0); P.push(pN);
+  const out=[P[0]]; for(let i=1;i<P.length;i++){ const p=out[out.length-1], q=P[i]; if(Math.abs(p[0]-q[0])>.5&&Math.abs(p[1]-q[1])>.5)out.push([q[0],p[1]]); out.push(q); }   // keep it orthogonal
+  return out; }
+function drawSpecters(){ specEl.innerHTML=""; specNodes=[];
+  let list=[];
+  if(pinnedWire){ const w=DISP.W.find(x=>x.id===pinnedWire);
+    if(w&&DaigramCore.isSpecter(w)){ const f=w.fromItem!==undefined?w.from:w.to, i=w.fromItem!==undefined?w.fromItem:w.toItem;
+      list=DaigramCore.specterRoutes(DISP,f,i,HIDDEN_TAGS,dotRow).filter(r=>r.w.id===w.id); } }
+  else if(pinned&&pinnedItem!==null)list=DaigramCore.specterRoutes(DISP,pinned,pinnedItem,HIDDEN_TAGS,dotRow);
+  for(const r of list){ const P=specterPts(r); if(!P)continue;
+    specNodes.push(drawArrow(specEl,r.w,P,{specter:true,warn:r.warn&&!r.bracket}));
+    if(!editMode&&!pinnedWire)for(const f of [r.w.from,r.w.to])if(boxEls[f]&&f!==pinned){ boxEls[f].classList.add("adj"); boxEls[f].classList.remove("dim"); } }   // the other ends light up
+}
+
 let ENG=makeEngine();
+const HIDDEN_TAGS=new Set();   // arrow tags switched off (view state: not part of the model)
 
 /* ---- boxes ---- */
 let boxEls={};
 let zoneEls=[];
 function renderZones(){
   zoneEls.forEach(z=>z.remove()); zoneEls=[];
-  ZONES.forEach(z=>{const R=boxRect({col:z.col,row:z.row,cw:z.cw,ch:z.ch});
+  DISP.ZONES.forEach(z=>{const R=boxRect({col:z.col,row:z.row,cw:z.cw,ch:z.ch});
     const el=document.createElement("div"); el.className="zone"+(z.kind?(" "+z.kind):"");
-    el.style.left=(z.col*GRID.cell)+"px"; el.style.top=(z.row*GRID.cell)+"px";
-    el.style.width=(z.cw*GRID.cell)+"px"; el.style.height=(z.ch*GRID.cell)+"px";
+    el.style.left=(z.col*DISP.GRID.cell)+"px"; el.style.top=(z.row*DISP.GRID.cell)+"px";
+    el.style.width=(z.cw*DISP.GRID.cell)+"px"; el.style.height=(z.ch*DISP.GRID.cell)+"px";
     const zl=document.createElement("span"); zl.className="zl"; zl.textContent=z.label||""; el.appendChild(zl);   // text, never HTML (labels come from commands)
-    for(const [r,txt] of (z.dividers||[])){ if(r>=z.ch)continue; const dv=document.createElement("div"); dv.className="zdiv"; dv.style.top=(r*GRID.cell)+"px";
+    for(const [r,txt] of (z.dividers||[])){ if(r>=z.ch)continue; const dv=document.createElement("div"); dv.className="zdiv"; dv.style.top=(r*DISP.GRID.cell)+"px";
       const t=document.createElement("span"); t.textContent=txt; dv.appendChild(t); el.appendChild(dv); }   // UML frame operands ([else] …)
     stage.insertBefore(el, gridSvg.nextSibling); zoneEls.push(el);
   });
 }
 function buildBoxes(){
   for(const id in boxEls) boxEls[id].remove(); boxEls={}; kindColors=new Map();
-  for(const id in BOX){const b=BOX[id];
+  for(const id in DISP.BOX){const b=DISP.BOX[id];
     const el=document.createElement("div");
     el.className="box"+(b.cls?(" "+b.cls):""); el.id="box-"+id; el.dataset.id=id; el.tabIndex=0;
     const exp=document.createElement("button"); exp.className="boxexp"; exp.type="button";
     exp.addEventListener("click",e=>{e.stopPropagation();boxExpandBtn(id);});
     bindStart(exp,e=>{e.stopPropagation();});   // don't start a move/resize from the expand button
     el.appendChild(exp);
+    const simp=document.createElement("button"); simp.className="boxsimp"; simp.type="button"; simp.textContent="◎"; simp.title="Simplify: show only this box and everything it connects to, in a new window";
+    simp.addEventListener("click",e=>{e.stopPropagation();dispatch({op:"simplify",id},{src:"ui"});});
+    bindStart(simp,e=>{e.stopPropagation();});
+    el.appendChild(simp);
     stage.appendChild(el); boxEls[id]=el;
     attachBoxHandlers(el,id);
   }
   layoutBoxes();
 }
 function layoutBoxes(){
-  for(const id in BOX){const b=BOX[id],el=boxEls[id]; if(!el)continue; const R=boxRect(b);
+  for(const id in DISP.BOX){const b=DISP.BOX[id],el=boxEls[id]; if(!el)continue; const R=boxRect(b);
     el.style.left=R.x+"px";el.style.top=R.y+"px";el.style.width=R.w+"px";el.style.height=R.h+"px";
     const has=(b._hasSub!==undefined?b._hasSub:!!b.sub), isC=!!b._container, exp=el.querySelector(".boxexp");
     el.classList.toggle("container",isC);
+    const simp=el.querySelector(".boxsimp"); if(simp)simp.style.display=WIRED.has(id)?"flex":"none";   // only boxes with arrows can be simplified
     fillBox(el,b,R);
     el.title=b.n+(b.s?" — "+b.s:"");
     el.classList.toggle("hassub",has&&!isC);
@@ -1126,11 +1513,13 @@ function layoutBoxes(){
 
 /* ---- details pane + hover/highlight (preserved from the pixel engine) ---- */
 const dEl={tag:document.getElementById("d-tag"),title:document.getElementById("d-title"),lead:document.getElementById("d-lead"),body:document.getElementById("d-body")};
-function catClass(id){const c=(BOX[id].cls||"");return c.indexOf("blue")>=0?"blue":(c.indexOf("red")>=0?"red":"");}
-function select(id){
-  const b=BOX[id],info=DESC[id]||{};
-  const adj=new Set();
-  wireNodes.forEach(w=>{if(w.from===id)adj.add(w.to);else if(w.to===id)adj.add(w.from);});
+function catClass(id){const c=(DISP.BOX[id].cls||"");return c.indexOf("blue")>=0?"blue":(c.indexOf("red")>=0?"red":"");}
+function select(id,item){
+  const b=DISP.BOX[id],box=DISP.DESC[id]||{}, it=item!==undefined&&item!==null&&b.items&&item<b.items.length, info=it?((box.items||{})[item]||{}):box;
+  // A box "owns" the arrows of everything inside it (an expanded box's children, by fid prefix): arrows
+  // crossing its border are its connections (hot), arrows wholly inside it stay as they are (never dimmed).
+  const mine=f=>f===id||f.indexOf(id+"/")===0, adj=new Set();
+  wireNodes.forEach(w=>{const a=mine(w.from),b2=mine(w.to); if(a&&!b2)adj.add(w.to); else if(b2&&!a)adj.add(w.from);});
   // Highlight/dim is a VIEW-mode focus cue; in edit mode keep every box fully visible
   // (dimming others to opacity .28 made them look like they vanish while arranging).
   for(const bid in boxEls){const el=boxEls[bid];
@@ -1138,30 +1527,51 @@ function select(id){
     el.classList.toggle("active",!editMode&&bid===id);el.classList.toggle("adj",!editMode&&bid!==id&&adj.has(bid));el.classList.toggle("dim",!editMode&&!kin&&!adj.has(bid));}
   // Always highlight the selected box's own arrows (hot) — in edit mode too; only DIM the rest in
   // view mode (in edit mode keep every wire visible while arranging).
-  wireNodes.forEach(w=>{const isN=(w.from===id||w.to===id), dw=!editMode&&!isN;
+  wireNodes.forEach(w=>{const a=mine(w.from),b2=mine(w.to), isN=a!==b2, dw=!editMode&&!a&&!b2;
     w.path.classList.toggle("hot",isN);w.path.classList.toggle("dimw",dw);
     w.texts.forEach(t=>{ if(!t.classList.contains("bg"))t.classList.toggle("hot",isN); t.classList.toggle("dimw",dw); });});
-  dEl.tag.className="dtag "+catClass(id); dEl.tag.textContent=info.cat||"Block";
-  dEl.title.textContent=b.n; dEl.lead.textContent=b.s||""; dEl.lead.classList.remove("empty");
-  let html="";
+  dEl.tag.className="dtag "+catClass(id); dEl.tag.textContent=info.cat||(it?"Item":"Block");
+  for(const bid in boxEls)boxEls[bid].querySelectorAll(".it").forEach(x=>x.classList.toggle("on",bid===id&&it&&+x.dataset.i===item));
+  dEl.title.textContent=it?b.items[item]:b.n; dEl.lead.textContent=it?b.n:(b.s||""); dEl.lead.classList.remove("empty");
+  dEl.body.innerHTML=descHtml(info)||(it?"":(b.s||""));
+  fillEditFields(id);
+}
+// The details-pane body for a box, an item or an arrow (cat / d / pts / eg / code).
+function descHtml(info){ let html="";
   if(info.d)html+=`<p>${info.d}</p>`;
   if(info.pts&&info.pts.length)html+=`<h4>What it does</h4><ul>${info.pts.map(p=>`<li>${p}</li>`).join("")}</ul>`;
   if(info.eg)html+=`<div class="eg"><b>Example.</b> ${info.eg}</div>`;
   if(info.code)html+=`<pre style="white-space:pre;overflow-x:auto;background:#0b1622;border:1px solid #1d3a52;border-radius:6px;padding:8px 10px;margin:8px 0 0;font:11px/1.5 ui-monospace,Menlo,monospace;color:#cfe2f5">${info.code}</pre>`;
-  dEl.body.innerHTML=html||(b.s||"");
-  fillEditFields(id);
+  return html; }
+// An arrow end as words: the box, or "box · item" for a list item.
+const endName=(f,i)=>{ const b=DISP.BOX[f]; return b?(i!==undefined&&b.items&&b.items[i]!==undefined?b.n+" · "+b.items[i]:b.n):f; };
+// Show one arrow: its details, its two ends lit (and their items), every other arrow dimmed (view mode).
+function selectWire(id){ const w=DISP.W.find(x=>x.id===id); if(!w)return; const info=w.desc||{}, ends=new Set([w.from,w.to]);
+  const kin=bid=>[...ends].some(f=>f===bid||f.indexOf(bid+"/")===0);   // an end, or a box holding one
+  for(const bid in boxEls){ const el=boxEls[bid]; el.classList.remove("pinned");
+    el.classList.toggle("active",!editMode&&ends.has(bid)); el.classList.toggle("adj",false); el.classList.toggle("dim",!editMode&&!kin(bid));
+    el.querySelectorAll(".it").forEach(x=>x.classList.toggle("on",(bid===w.from&&+x.dataset.i===w.fromItem)||(bid===w.to&&+x.dataset.i===w.toItem))); }
+  wireNodes.forEach(n=>{ const me=n.id===id; n.path.classList.toggle("sel",me); n.path.classList.remove("hot"); n.path.classList.toggle("dimw",!editMode&&!me);
+    n.texts.forEach(t=>{ t.classList.toggle("dimw",!editMode&&!me); if(!t.classList.contains("bg"))t.classList.toggle("hot",me); }); });
+  dEl.tag.className="dtag"; dEl.tag.textContent=info.cat||(DaigramCore.isSpecter(w)?"Specter arrow":"Arrow");
+  const route=endName(w.from,w.fromItem)+" → "+endName(w.to,w.toItem);
+  dEl.title.textContent=w.label||route; dEl.lead.textContent=w.label?route:(w.kind||w.tag||""); dEl.lead.classList.remove("empty");
+  dEl.body.innerHTML=descHtml(info);
 }
 function reset(){
-  for(const bid in boxEls)boxEls[bid].classList.remove("active","adj","dim","pinned","sel");
-  wireNodes.forEach(w=>{w.path.classList.remove("hot","dimw");w.texts.forEach(t=>t.classList.remove("hot","dimw"));});
+  for(const bid in boxEls){ boxEls[bid].classList.remove("active","adj","dim","pinned","sel"); boxEls[bid].querySelectorAll(".it.on").forEach(x=>x.classList.remove("on")); }
+  wireNodes.forEach(w=>{w.path.classList.remove("hot","dimw","sel");w.texts.forEach(t=>t.classList.remove("hot","dimw"));});
+  specEl.innerHTML=""; specNodes=[];
   dEl.tag.className="dtag"; dEl.tag.textContent="Overview"; dEl.title.textContent="Select a block";
   dEl.lead.textContent="Click any block to see its details."; dEl.lead.classList.add("empty"); dEl.body.textContent="";
   clearLevers();
 }
-let pinned=null,pinnedFlow=null;
-function pin(id){pinnedFlow=null;pinned=id;select(id);for(const bid in boxEls)boxEls[bid].classList.toggle("pinned",bid===id);}
+let pinned=null,pinnedFlow=null,pinnedItem=null,pinnedWire=null;
+function pin(id,item){pinnedFlow=null;pinnedWire=null;pinned=id;pinnedItem=item===undefined?null:item;select(id,pinnedItem===null?undefined:pinnedItem);for(const bid in boxEls)boxEls[bid].classList.toggle("pinned",bid===id);
+  drawSpecters();}   // a pinned list item shows its specter arrows (hovering one does not)
+function pinWire(id){ pinned=null; pinnedItem=null; pinnedFlow=null; selBox=null; pinnedWire=id; selectWire(id); drawSpecters(); clearLevers(); }
 // Edit-mode selection: pin + orange ring + resize levers.
-function selectEdit(id){ selBox=id; pin(id); for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
+function selectEdit(id,item){ selBox=id; pin(id,item); for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
 
 /* ============================ EDIT MODE ============================ */
 let editMode=false, tool="select", selBox=null;
@@ -1176,15 +1586,15 @@ function bindStart(el,fn){
   el.addEventListener("pointerdown",e=>{if(Date.now()-lastTouch<700)return;fn(e);});
 }
 function evCell(e){const p=pt(e),r=stage.getBoundingClientRect();
-  const c=Math.floor((p.clientX-r.left)/zoom/GRID.cell), rr=Math.floor((p.clientY-r.top)/zoom/GRID.cell);
-  return [Math.max(0,Math.min(GRID.cols-1,c)), Math.max(0,Math.min(GRID.rows-1,rr))];}
+  const c=Math.floor((p.clientX-r.left)/zoom/DISP.GRID.cell), rr=Math.floor((p.clientY-r.top)/zoom/DISP.GRID.cell);
+  return [Math.max(0,Math.min(DISP.GRID.cols-1,c)), Math.max(0,Math.min(DISP.GRID.rows-1,rr))];}
 function cellsFree(col,row,cw,ch,exceptId){
-  if(col<0||row<0||col+cw>GRID.cols||row+ch>GRID.rows)return false;
-  for(const id in BOX){if(id===exceptId)continue;const b=BOX[id];
+  if(col<0||row<0||col+cw>DISP.GRID.cols||row+ch>DISP.GRID.rows)return false;
+  for(const id in DISP.BOX){if(id===exceptId)continue;const b=DISP.BOX[id];
     if(col<b.col+b.cw&&col+cw>b.col&&row<b.row+b.ch&&row+ch>b.row)return false;}
   return true;
 }
-function drawGridOverlay(){ stage.style.setProperty("--cell",GRID.cell+"px"); }  // CSS-background grid (see .stage rule)
+function drawGridOverlay(){ stage.style.setProperty("--cell",DISP.GRID.cell+"px"); }  // CSS-background grid (see .stage rule)
 function setMode(on){editMode=on; document.body.classList.toggle("edit",on); stage.classList.toggle("editing",on);
   document.getElementById("btnEdit").classList.toggle("on",on);
   if(on){drawGridOverlay();} else {clearLevers(); selBox=null;}
@@ -1197,7 +1607,7 @@ function setTool(t){tool=t; selBox=null; clearLevers(); clearGhosts();
 /* -- resize levers -- */
 let leverEls=[];
 function clearLevers(){document.querySelectorAll(".lever").forEach(l=>l.remove());leverEls=[];}
-function showLevers(id){clearLevers(); if(!editMode||tool!=="select")return; const b=BOX[id],R=boxRect(b);
+function showLevers(id){clearLevers(); if(!editMode||tool!=="select")return; const b=DISP.BOX[id],R=boxRect(b);
   const defs=[["nw",R.x,R.y],["n",R.x+R.w/2,R.y],["ne",R.x+R.w,R.y],["e",R.x+R.w,R.y+R.h/2],
     ["se",R.x+R.w,R.y+R.h],["s",R.x+R.w/2,R.y+R.h],["sw",R.x,R.y+R.h],["w",R.x,R.y+R.h/2]];
   defs.forEach(([d,x,y])=>{const l=document.createElement("div");l.className="lever "+d;l.style.left=x+"px";l.style.top=y+"px";
@@ -1224,7 +1634,8 @@ function beginDrag(e,onMove,onEnd){
     stage.addEventListener("pointermove",mv);stage.addEventListener("pointerup",en);stage.addEventListener("pointercancel",en);
   }
 }
-function startResize(e,id,dir){const b=BOX[id];const orig={col:b.col,row:b.row,cw:b.cw,ch:b.ch};
+function startResize(e,id,dir){const b=DISP.BOX[id];const orig={col:b.col,row:b.row,cw:b.cw,ch:b.ch};
+  if(b._container)return resizeOpen(e,id,dir,b,orig);
   // Live feedback edits the displayed box only; the drop dispatches ONE resizeBox in base (level-local)
   // coords. Expanded: b is a display-overlay box (base = display − _o), collide vs same-level siblings.
   // Collapsed: b is the ROOT box itself, so it is put back before the command applies the change.
@@ -1243,6 +1654,33 @@ function startResize(e,id,dir){const b=BOX[id];const orig={col:b.col,row:b.row,c
           layoutBoxes(); showLevers(id); routeAndDraw(); });
 }
 
+// Resizing an EXPANDED box sets its expanded size (the drawing area inside), not its collapsed cw/ch,
+// and re-flows the view on drop so the neighbours make room. The preview may overlap until then.
+function resizeOpen(e,id,dir,b,orig){ const ox=b._ox||0, oy=b._oy||0;
+  beginDrag(e,ev=>{const[c,r]=evCell(ev);let n={...orig};
+    if(dir.indexOf("e")>=0)n.cw=Math.max(2*NEST_M+1,c-n.col+1);
+    if(dir.indexOf("s")>=0)n.ch=Math.max(NEST_HEAD+2*NEST_M+1,r-n.row+1);
+    if(dir.indexOf("w")>=0){const right=orig.col+orig.cw;n.col=Math.min(c,right-2*NEST_M-1);n.cw=right-n.col;}
+    if(dir.indexOf("n")>=0){const bot=orig.row+orig.ch;n.row=Math.min(r,bot-NEST_HEAD-2*NEST_M-1);n.ch=bot-n.row;}
+    Object.assign(b,n);layoutBoxes();showLevers(id);},
+    ()=>{ const n={col:b.col,row:b.row,cw:b.cw,ch:b.ch}; Object.assign(b,orig);
+      if(n.col===orig.col&&n.row===orig.row&&n.cw===orig.cw&&n.ch===orig.ch){layoutBoxes();showLevers(id);return;}
+      const cmd={op:"setOpenSize",id,cw:Math.max(1,n.cw-2*NEST_M),ch:Math.max(1,n.ch-NEST_HEAD-2*NEST_M)};
+      if(n.col!==orig.col)cmd.col=Math.max(0,n.col-ox); if(n.row!==orig.row)cmd.row=Math.max(0,n.row-oy);
+      const res=dispatch(cmd,{src:"ui"});        // re-projects: containers re-fit, neighbours pushed
+      if(!res.ok)renderKeepView(); reselect(id); });
+}
+// Where would a new box drawn over rect r go? Collapsed: on free root cells (else null). Expanded: into
+// the innermost expanded box under its centre (or the root); drawn over that box's title or margin it
+// is snapped into the drawing area. Returns the (snapped) rect, or null if it would overlap a box of that level.
+function placeAt(r){ if(EXPANDED.size===0)return cellsFree(r.col,r.row,r.cw,r.ch,null)?r:null;
+  const host=dropContainerAt(r.col+r.cw/2,r.row+r.ch/2,""); r={...r};
+  if(host){ const C=DISP.BOX[host], lo=C._lo||[NEST_M,NEST_HEAD+NEST_M]; r.col=Math.max(r.col,C.col+lo[0]); r.row=Math.max(r.row,C.row+lo[1]); }
+  if(r.col<0||r.row<0)return null;
+  const L=host?(rootBoxByFid(host)||{}).sub:ROOT;
+  for(const k in DISP.BOX){ const o=DISP.BOX[k]; if(o._diag!==L)continue; if(r.col<o.col+o.cw&&r.col+r.cw>o.col&&r.row<o.row+o.ch&&r.row+r.ch>o.row)return null; }
+  return r; }
+
 /* -- box create (drag over cells) -- */
 function clearGhosts(){document.querySelectorAll(".ghost").forEach(g=>g.remove());}
 function stageDown(e){
@@ -1252,14 +1690,15 @@ function stageDown(e){
     clearGhosts();                                   // never leave a stray dashed box
     const g=document.createElement("div");g.className="ghost";stage.appendChild(g);
     let rr=null;
-    const paint=(col,row,cw,ch)=>{const R=boxRect({col,row,cw,ch});g.style.left=R.x+"px";g.style.top=R.y+"px";g.style.width=R.w+"px";g.style.height=R.h+"px";
-      g.classList.toggle("bad",!cellsFree(col,row,cw,ch,null));rr={col,row,cw,ch};};
-    const DW=3,DH=2, tc=Math.max(0,Math.min(c0,GRID.cols-DW)), tr=Math.max(0,Math.min(r0,GRID.rows-DH));
+    const paint=(col,row,cw,ch)=>{const p=placeAt({col,row,cw,ch}), q=p||{col,row,cw,ch}, R=boxRect(q);   // the ghost shows where the box will really go
+      g.style.left=R.x+"px";g.style.top=R.y+"px";g.style.width=R.w+"px";g.style.height=R.h+"px";
+      g.classList.toggle("bad",!p);rr=p;};
+    const DW=3,DH=2, tc=Math.max(0,Math.min(c0,DISP.GRID.cols-DW)), tr=Math.max(0,Math.min(r0,DISP.GRID.rows-DH));
     paint(tc,tr,DW,DH);   // a plain tap drops a DW×DH box you can then resize
     let dragged=false;
     beginDrag(e,ev=>{const[c,r]=evCell(ev);if(c!==c0||r!==r0)dragged=true;
       if(dragged)paint(Math.min(c0,c),Math.min(r0,r),Math.abs(c-c0)+1,Math.abs(r-r0)+1);},
-      ()=>{g.remove();if(rr&&cellsFree(rr.col,rr.row,rr.cw,rr.ch,null)){addBox(rr);}});
+      ()=>{g.remove();if(rr)addBox(rr);});
   } else {   // any non-box tool: drag empty grid to PAN (delta-based, grows infinitely)
     e.preventDefault();
     let px=pt(e).clientX, py=pt(e).clientY;
@@ -1270,18 +1709,17 @@ function stageDown(e){
       ()=>{stage.classList.remove("panning"); dispatch({op:"scroll",left:stageWrap.scrollLeft,top:stageWrap.scrollTop},{src:"ui"});});
   }
 }
-// Display cell → coordinates local to the sub-canvas of the expanded container `host`. Uses the real
-// display offset of a box already in that level (the level is re-normalized and may have reflowed);
-// an empty level falls back to the container's interior origin.
-function toLocal(host,c,r){ const hb=rootBoxByFid(host), L=hb&&hb.sub;
-  for(const k in BOX){ const o=BOX[k]; if(L&&o._diag===L)return [Math.max(0,c-o._ox),Math.max(0,r-o._oy)]; }
-  const C=BOX[host]; return [Math.max(0,c-(C.col+NEST_M)),Math.max(0,r-(C.row+NEST_HEAD+NEST_M))]; }
+// Display cell → coordinates local to the sub-canvas of the expanded container `host` (null = the root level),
+// using where that level's (0,0) is shown (container _lo / ROOT_ORIGIN).
+function toLocal(host,c,r){ if(!host)return [Math.max(0,c-ROOT_ORIGIN[0]),Math.max(0,r-ROOT_ORIGIN[1])];   // root level
+  const C=DISP.BOX[host], lo=C._lo||[NEST_M,NEST_HEAD+NEST_M];                                                     // where the sub-canvas (0,0) is shown
+  return [Math.max(0,c-(C.col+lo[0])),Math.max(0,r-(C.row+lo[1]))]; }
 function addBox(r){
   const host=dropContainerAt(r.col+r.cw/2, r.row+r.ch/2, "");   // expanded container under the drop centre
   setTool("select");
-  const [col,row]=host?toLocal(host,r.col,r.row):[r.col,r.row];
+  const [col,row]=toLocal(host||null,r.col,r.row);
   const res=dispatch({op:"addBox",parent:host||"",n:"New box",col,row,cw:r.cw,ch:r.ch},{src:"ui"});
-  if(res.ok&&BOX[res.fid]){ pin(res.fid); showLevers(res.fid); }
+  if(res.ok&&DISP.BOX[res.fid]){ pin(res.fid); showLevers(res.fid); }
 }
 
 /* -- box move + click, per element -- */
@@ -1290,7 +1728,8 @@ function attachBoxHandlers(el,id){
   bindStart(el,e=>{
     if(!editMode||editingText)return;                 // let native caret/selection work while editing text
     if(tool==="del"){e.stopPropagation();delBox(id);return;}
-    if(tool==="arrow"){e.stopPropagation();startArrow(e,id);return;}
+    if(tool==="box"&&DISP.BOX[id]&&DISP.BOX[id]._container){e.stopPropagation();stageDown(e);return;}   // draw a new box INSIDE an expanded box
+    if(tool==="arrow"){e.stopPropagation();startArrow(e,id,itemAt(e,id));return;}
     if(tool==="select"){e.stopPropagation();
       // double-tap → inline rename. Detect on POINTERDOWN: the click event is eaten by the stage
       // pointer-capture in edit mode, so the click-based detector below never fires here.
@@ -1299,14 +1738,16 @@ function attachBoxHandlers(el,id){
       lastTap={id,t:now};
       startMove(e,id);}
   });
-  el.addEventListener("pointerenter",()=>{if(!editMode&&!dragging&&!pinned&&!pinnedFlow)select(id);});   // a pinned selection OR an active flow is sticky — hover won't steal it
+  el.addEventListener("pointerenter",()=>{if(!editMode&&!dragging&&!pinned&&!pinnedFlow&&!pinnedWire)select(id);});
+  el.addEventListener("pointerover",e=>{ const t=e.target.closest&&e.target.closest(".it"); if(!editMode&&!dragging&&!pinned&&!pinnedFlow&&!pinnedWire)select(id,t?+t.dataset.i:undefined); });   // a pinned selection OR an active flow is sticky — hover won't steal it
   el.addEventListener("click",e=>{e.stopPropagation();if(moved){moved=false;return;}
-    if(!editMode){dispatch({op:"select",id},{src:"ui"});return;}
+    const itEl=e.target.closest&&e.target.closest(".it"), item=itEl?+itEl.dataset.i:undefined, selCmd=item===undefined?{op:"select",id}:{op:"select",id,item};
+    if(!editMode){dispatch(selCmd,{src:"ui"});return;}
     if(tool!=="select")return;
     const now=Date.now();                              // manual double-tap → inline text edit (touch + mouse)
     if(lastTap.id===id&&now-lastTap.t<350){lastTap={id:null,t:0};startTextEdit(id);return;}
     lastTap={id,t:now};
-    if(selBox!==id)dispatch({op:"select",id},{src:"ui"});});
+    if(selBox!==id||(item!==undefined&&item!==pinnedItem))dispatch(selCmd,{src:"ui"});});
 }
 /* -- inline title editing (double-tap a box) -- */
 let editingText=null;
@@ -1316,11 +1757,11 @@ const rootBoxByFid=fid=>DaigramCore.boxByFid(ROOT,fid);
 // Change a box's n/s/cls through the command layer, then mirror it onto the displayed overlay box
 // (expanded mode) without re-projecting — editing text must never move anything.
 function setBoxProps(fid,props){ const res=dispatch(Object.assign({op:"setBox",id:fid},props),{src:"ui",view:false});
-  if(res.ok&&BOX[fid]&&BOX[fid]!==rootBoxByFid(fid))Object.assign(BOX[fid],props); return res; }
+  if(res.ok&&DISP.BOX[fid]&&DISP.BOX[fid]!==rootBoxByFid(fid))Object.assign(DISP.BOX[fid],props); return res; }
 // ---- drag-to-reparent (move a box into an expanded container, any level) ----
 // Innermost expanded container whose display rect contains (c,r), excluding the dragged box + its subtree.
 function dropContainerAt(c,r,dragFid){ let best=null,bd=-1;
-  for(const fid in BOX){ const b=BOX[fid]; if(!b._container)continue;
+  for(const fid in DISP.BOX){ const b=DISP.BOX[fid]; if(!b._container)continue;
     if(fid===dragFid||fid.indexOf(dragFid+"/")===0)continue;
     if(c>=b.col&&c<b.col+b.cw&&r>=b.row&&r<b.row+b.ch){ const d=b._depth||0; if(d>bd){bd=d;best=fid;} } }
   return best; }
@@ -1329,14 +1770,14 @@ function highlightDrop(fid){ for(const k in boxEls) boxEls[k].classList.toggle("
 // own ancestor container or its own children (which live at other levels). Rects are in display space;
 // same-level boxes share the same display offset, so display-space overlap == base-space overlap.
 function siblingFree(diag,col,row,cw,ch,exceptId){ if(col<0||row<0)return false;
-  for(const k in BOX){ if(k===exceptId)continue; const o=BOX[k]; if(o._diag!==diag)continue;
+  for(const k in DISP.BOX){ if(k===exceptId)continue; const o=DISP.BOX[k]; if(o._diag!==diag)continue;
     if(col<o.col+o.cw&&col+cw>o.col&&row<o.row+o.ch&&row+ch>o.row)return false; } return true; }
 // Re-render the overlay from the (mutated) base model WITHOUT moving the viewport — editing must never pan.
 function renderKeepView(){ const w=stageWrap,sl=w.scrollLeft,st=w.scrollTop,f=fitMode; fitMode=false; render(); fitMode=f; w.scrollLeft=sl; w.scrollTop=st; }
 // Restore selection + resize handles after an edit-triggered render (render() clears them).
-function reselect(id){ if(!BOX[id])return; selBox=id; for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
+function reselect(id){ if(!DISP.BOX[id])return; selBox=id; for(const k in boxEls)boxEls[k].classList.toggle("sel",k===id); showLevers(id); }
 // Re-parent the box at oldFid into the container targetFid, placing it at the display cell (dropC,dropR).
-// The command drops wires that would cross levels and the page remaps EXPANDED for the moved subtree.
+// The command keeps its arrows (re-attached at the right level); the page remaps EXPANDED for the moved subtree.
 function reparentInto(oldFid,targetFid,dropC,dropR){
   const [col,row]=toLocal(targetFid,dropC,dropR);
   const res=dispatch({op:"reparentBox",id:oldFid,parent:targetFid,col,row},{src:"ui"});
@@ -1356,7 +1797,7 @@ function startTextEdit(id){
     n.removeEventListener("blur",onBlur); n.removeEventListener("keydown",onKey);
     editingText=null;
     const t=n.textContent.replace(/\s+/g," ").trim();
-    const cur=(rootBoxByFid(id)||BOX[id]||{}).n;
+    const cur=(rootBoxByFid(id)||DISP.BOX[id]||{}).n;
     if(save&&t!==cur){setBoxProps(id,{n:t});layoutBoxes();fillEditFields(id);} else layoutBoxes();   // write to the base tree so it persists
     // undo any page scroll the iOS keyboard introduced, and keep the box selected
     window.scrollTo(0,0); if(document.scrollingElement)document.scrollingElement.scrollTop=0;
@@ -1365,12 +1806,12 @@ function startTextEdit(id){
   function onBlur(){finish(true);}
   function onKey(e){e.stopPropagation();
     if(e.key==="Enter"){e.preventDefault();n.blur();}
-    else if(e.key==="Escape"){e.preventDefault();n.textContent=(rootBoxByFid(id)||BOX[id]).n;n.blur();}}
+    else if(e.key==="Escape"){e.preventDefault();n.textContent=(rootBoxByFid(id)||DISP.BOX[id]).n;n.blur();}}
   n.addEventListener("blur",onBlur); n.addEventListener("keydown",onKey);
 }
 let dragging=false,moved=false;
 function startViewDrag(){/* view mode: no drag, hover/click only */}
-function startMove(e,id){const b=BOX[id];const[c0,r0]=evCell(e);const orig={col:b.col,row:b.row};moved=false;dragging=true;
+function startMove(e,id){const b=DISP.BOX[id];const[c0,r0]=evCell(e);const orig={col:b.col,row:b.row};moved=false;dragging=true;
   clearGhosts();
   // Select on pointerdown: the stage pointer-capture (beginDrag) retargets the post-pointerup
   // click to the stage, so the box click never fires — do the selection here instead.
@@ -1407,20 +1848,26 @@ function startMove(e,id){const b=BOX[id];const[c0,r0]=evCell(e);const orig={col:
 function delBox(id){                                       // delete from the BASE tree (the command prunes wires + desc)
   if(!dispatch({op:"deleteBox",id},{src:"ui",view:false}).ok)return;
   const inSub=f=>f===id||f.indexOf(id+"/")===0;
-  for(const k of Object.keys(BOX))if(inSub(k))delete BOX[k];                              // drop from the frozen display now (no reflow; auto-scale re-applies on exit)
-  for(let i=W.length-1;i>=0;i--){ const w=W[i]; if(inSub(w.from)||inSub(w.to))W.splice(i,1); }
+  for(const k of Object.keys(DISP.BOX))if(inSub(k))delete DISP.BOX[k];                              // drop from the frozen display now (no reflow; auto-scale re-applies on exit)
+  for(let i=DISP.W.length-1;i>=0;i--){ const w=DISP.W[i]; if(inSub(w.from)||inSub(w.to))DISP.W.splice(i,1); }
   buildBoxes();routeAndDraw();clearLevers();reset(); }
 
 /* -- arrow draw (drag box→cells→box) -- */
 let arrowDraw=null, previewPath=null;
-function startArrow(e,fromId){e.preventDefault();
-  arrowDraw={from:fromId,cells:[]};
+// The list item under a pointer event, in a (non-expanded) list box — undefined otherwise.
+function itemAt(e,id){ const t=pt(e), el=document.elementFromPoint(t.clientX,t.clientY), it=el&&el.closest&&el.closest(".it"), b=DISP.BOX[id];
+  return it&&b&&!b._container&&boxEls[id]&&boxEls[id].contains(it)?+it.dataset.i:undefined; }
+function startArrow(e,fromId,fromItem){e.preventDefault();
+  arrowDraw={from:fromId,fromItem,cells:[]};
   previewPath=document.createElementNS(SVGNS,"path");previewPath.setAttribute("class","preview");wiresEl.appendChild(previewPath);
   beginDrag(e,ev=>{const[c,r]=evCell(ev);pushCell(c,r);drawPreview();},
     ev=>{const tgt=boxAt(...evCell(ev));
       if(previewPath){previewPath.remove();previewPath=null;}
       const ak=document.getElementById("arrowKind").value;
-      if(tgt&&tgt!==arrowDraw.from)dispatch(Object.assign({op:"addWire",from:arrowDraw.from,to:tgt},ak&&ak!=="flow"?{kind:ak}:{}),{src:"ui"});   // auto-routed, stored at the common-ancestor level
+      const toItem=tgt?itemAt(ev,tgt):undefined, fi=arrowDraw.fromItem, items={};   // from / to a list item's line → a specter arrow
+      if(fi!==undefined)items.fromItem=fi; if(toItem!==undefined)items.toItem=toItem;
+      const ok=tgt&&(tgt!==arrowDraw.from||(fi!==undefined&&toItem!==undefined&&fi!==toItem));
+      if(ok)dispatch(Object.assign({op:"addWire",from:arrowDraw.from,to:tgt},items,ak&&ak!=="flow"?{kind:ak}:{}),{src:"ui"});   // auto-routed
       arrowDraw=null;});
 }
 function pushCell(c,r){const cs=arrowDraw.cells;if(!cs.length){cs.push([c,r]);return;}
@@ -1432,19 +1879,21 @@ function pushCell(c,r){const cs=arrowDraw.cells;if(!cs.length){cs.push([c,r]);re
 function drawPreview(){if(!previewPath)return;const pts=arrowDraw.cells.map(([c,r])=>[cx(c),cy(r)]);
   if(!pts.length)return;previewPath.setAttribute("d","M"+pts.map(a=>a[0]+","+a[1]).join(" L"));}
 function boxAt(c,r){let best=null,bd=-1;                   // innermost box under the cell (a child wins over its container)
-  for(const id in BOX){const b=BOX[id];if(c>=b.col&&c<b.col+b.cw&&r>=b.row&&r<b.row+b.ch&&(b._depth||0)>bd){best=id;bd=b._depth||0;}}return best;}
+  for(const id in DISP.BOX){const b=DISP.BOX[id];if(c>=b.col&&c<b.col+b.cw&&r>=b.row&&r<b.row+b.ch&&(b._depth||0)>bd){best=id;bd=b._depth||0;}}return best;}
 
-/* wire delete via hit paths */
-// A displayed wire → its command address {from,to,nth}: full fids + its rank among same-ended wires of its level.
-function wireAddr(wi){ const dw=W[wi]; if(!dw)return null; const src=dw._srcW||W, si=dw._srcW?dw._srcI:wi, sw=src[si];
-  let nth=0; for(let i=0;i<si;i++)if(src[i].from===sw.from&&src[i].to===sw.to)nth++;
-  return {from:dw.from,to:dw.to,nth}; }
-bindStart(wiresEl,e=>{const t=pt(e),el=document.elementFromPoint(t.clientX,t.clientY);const hit=el&&el.closest&&el.closest("path.hit");if(!hit)return;
-  if(editMode&&tool==="del"){e.stopPropagation();const a=wireAddr(+hit.dataset.wi);
-    if(a)dispatch(Object.assign({op:"deleteWire"},a),{src:"ui"});}});
+/* arrows via their hit paths: select (view mode, or the edit select tool) or delete (edit del tool) — both layers */
+// A displayed wire → its command address: the arrow's own id.
+function wireAddr(wi){ const dw=DISP.W[wi]; return dw?{id:dw.id}:null; }
+for(const layer of [wiresEl,specEl]){
+  bindStart(layer,e=>{const t=pt(e),el=document.elementFromPoint(t.clientX,t.clientY);const hit=el&&el.closest&&el.closest("path.hit");if(!hit)return;
+    const id=hit.dataset.wid; if(!id)return;
+    if(editMode&&tool==="del"){e.stopPropagation();dispatch({op:"deleteWire",id},{src:"ui"});return;}
+    if(!editMode||tool==="select"){e.stopPropagation(); if(pinnedWire!==id)dispatch({op:"select",wire:id},{src:"ui"});}});
+  layer.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("path.hit"))e.stopPropagation(); });   // the page's click-to-clear must not undo it
+}
 
 /* ---- edit fields ---- */
-function fillEditFields(id){const b=BOX[id];if(!b)return;
+function fillEditFields(id){const b=DISP.BOX[id];if(!b)return;
   document.getElementById("ef-kind").value=b.kind||"box";
   document.getElementById("ef-n").value=b.n||"";
   document.getElementById("ef-s").value=b.s||"";
@@ -1461,10 +1910,10 @@ document.getElementById("ef-cls").addEventListener("change",e=>{if(selBox){setBo
 
 /* ---- global interactions ---- */
 bindStart(stage,e=>{const t=e.target;if(t&&t.closest&&(t.closest(".box")||t.closest(".lever")))return;stageDown(e);});
-stage.addEventListener("mouseleave",()=>{if(dragging)return;if(pinnedFlow)applyFlow(pinnedFlow);else if(pinned)pin(pinned);else reset();});
+stage.addEventListener("mouseleave",()=>{if(dragging)return;if(pinnedFlow)applyFlow(pinnedFlow);else if(pinnedWire)pinWire(pinnedWire);else if(pinned)pin(pinned,pinnedItem);else reset();});
 document.getElementById("detail").addEventListener("click",e=>e.stopPropagation());
 document.body.addEventListener("click",()=>{if(moved){moved=false;return;}if(editMode)return;
-  if(pinned||pinnedFlow)dispatch({op:"select",id:null},{src:"ui"}); else reset();});
+  if(pinned||pinnedFlow||pinnedWire)dispatch({op:"select",id:null},{src:"ui"}); else reset();});
 
 /* ---- flows ---- */
 function applyFlow(f){const set=new Set(f.nodes);
@@ -1493,33 +1942,20 @@ window.addEventListener("resize",()=>{if(fitMode)doFit();});
 
 /* ---- persistence ---- */
 const LSKEY="griddiagram:"+document.title;
-const captureState=()=>({v:4,root:DaigramCore.serializeDiagram(ROOT),expanded:[...EXPANDED]});
-function validExpanded(list){ const valid=new Set(allSubFids(ROOT,"",[])); return new Set((list||[]).filter(f=>valid.has(f))); }   // drop fids whose box/sub is gone
-// Restore an undo/redo snapshot. Not a command itself: the undo/redo command that calls it is.
-function applyState(st){ const src=st&&DaigramCore.stateRoot(st); if(!src)return;
-  ROOT=DaigramCore.buildDiagram(src); EXPANDED=validExpanded(st.expanded); render(); rebuildFlowButtons(); }
-function autosave(){try{const s=captureState();s.__build=BUILD;localStorage.setItem(LSKEY,JSON.stringify(s));}catch(err){}}
+const captureState=()=>SESSION.state();
+function autosave(){if(EMBED)return;try{const s=captureState();s.__build=BUILD;localStorage.setItem(LSKEY,JSON.stringify(s));}catch(err){}}
 
-/* ---- undo / redo history ---- */
-let history=[], hidx=-1;
-function histInit(){history=[captureState()];hidx=0;updateHistBtns();}
-function commit(){                                   // record a new committed state (dispatch calls this after every model command)
-  const s=captureState();
-  if(hidx>=0&&JSON.stringify(history[hidx])===JSON.stringify(s)){autosave();return;} // no real change
-  history=history.slice(0,hidx+1);
-  history.push(s);
-  if(history.length>80)history.shift();
-  hidx=history.length-1;
-  autosave();updateHistBtns();setDirty(true);
-}
-function undo(){if(hidx<=0)return false;hidx--;applyState(history[hidx]);autosave();updateHistBtns();setDirty(true);return true;}
-function redo(){if(hidx>=history.length-1)return false;hidx++;applyState(history[hidx]);autosave();updateHistBtns();setDirty(true);return true;}
+/* ---- undo / redo history (kept by SESSION; these are the page-side consequences) ---- */
+function histInit(){ SESSION.histInit(); updateHistBtns(); }
+function commit(){ const changed=SESSION.commit(); autosave(); if(changed){ updateHistBtns(); setDirty(true); } }   // dispatch calls this after every model command
+// After an undo / redo restored a snapshot. Not a command itself: the undo/redo command that calls it is.
+function afterHistory(){ syncSession(); render(); rebuildFlowButtons(); autosave(); updateHistBtns(); setDirty(true); }
 // Unsaved changes vs the source file (only meaningful when editing a .daigram.json through the server).
 let DIRTY=false;
 function setDirty(on){ DIRTY=on; const b=document.getElementById("btnSave"); if(b&&SOURCE)b.textContent=on?"Save •":"Save"; }
 window.addEventListener("beforeunload",e=>{ if(SOURCE&&DIRTY){ e.preventDefault(); e.returnValue=""; } });
 function updateHistBtns(){const u=document.getElementById("btnUndo"),r=document.getElementById("btnRedo");
-  if(u)u.disabled=hidx<=0; if(r)r.disabled=hidx>=history.length-1;}
+  if(u)u.disabled=!SESSION.canUndo(); if(r)r.disabled=!SESSION.canRedo();}
 document.addEventListener("keydown",e=>{const k=e.key.toLowerCase();
   if((e.metaKey||e.ctrlKey)&&k==="z"){e.preventDefault();dispatch({op:e.shiftKey?"redo":"undo"},{src:"ui"});}
   else if((e.metaKey||e.ctrlKey)&&k==="y"){e.preventDefault();dispatch({op:"redo"},{src:"ui"});}});
@@ -1529,26 +1965,27 @@ const GROW_MARGIN=4, GROW_CHUNK=10, GRID_MAX=1500;
 let growQ=false;
 function maybeGrow(){
   if(!editMode||fitMode||REPLAYING)return;
-  const cell=GRID.cell, w=stageWrap;
+  const cell=DISP.GRID.cell, w=stageWrap;
   const overX=STAGE_W*zoom>w.clientWidth+1, overY=STAGE_H*zoom>w.clientHeight+1;
   const left=w.scrollLeft/zoom, top=w.scrollTop/zoom, vw=w.clientWidth/zoom, vh=w.clientHeight/zoom;
   let growR=0,growB=0,dc=0,dr=0;
-  if(overX){ if((left+vw)/cell>GRID.cols-GROW_MARGIN)growR=GROW_CHUNK; if(left/cell<GROW_MARGIN)dc=GROW_CHUNK; }
-  if(overY){ if((top+vh)/cell>GRID.rows-GROW_MARGIN)growB=GROW_CHUNK; if(top/cell<GROW_MARGIN)dr=GROW_CHUNK; }
-  if(GRID.cols+growR+dc>GRID_MAX){growR=0;dc=0;}
-  if(GRID.rows+growB+dr>GRID_MAX){growB=0;dr=0;}
+  if(overX){ if((left+vw)/cell>DISP.GRID.cols-GROW_MARGIN)growR=GROW_CHUNK; if(left/cell<GROW_MARGIN)dc=GROW_CHUNK; }
+  if(overY){ if((top+vh)/cell>DISP.GRID.rows-GROW_MARGIN)growB=GROW_CHUNK; if(top/cell<GROW_MARGIN)dr=GROW_CHUNK; }
+  if(DISP.GRID.cols+growR+dc>GRID_MAX){growR=0;dc=0;}
+  if(DISP.GRID.rows+growB+dr>GRID_MAX){growB=0;dr=0;}
   if(!growR&&!growB&&!dc&&!dr)return;
   if(EXPANDED.size===0)                              // collapsed: the display IS the root level → a (recorded, replayable) model change
     dispatch({op:"growGrid",right:growR,bottom:growB,left:dc,top:dr},{src:"engine",noCommit:true,view:false});
   else {                                             // expanded: the overlay is throwaway — grow only the display (keep display→base offsets exact)
-    if(dc||dr){for(const id in BOX){const b=BOX[id];b.col+=dc;b.row+=dr;if(b._ox!==undefined){b._ox+=dc;b._oy+=dr;}}
-      ZONES.forEach(z=>{z.col+=dc;z.row+=dr;});
-      W.forEach(x=>{if(x.path)x.path=x.path.map(a=>[a[0]+dc,a[1]+dr]);});}
-    GRID.cols+=growR+dc; GRID.rows+=growB+dr;
-    rec("gridGrow",{growR,growB,dc,dr,grid:[GRID.cols,GRID.rows]});
+    if(dc||dr){for(const id in DISP.BOX){const b=DISP.BOX[id];b.col+=dc;b.row+=dr;if(b._ox!==undefined){b._ox+=dc;b._oy+=dr;}}
+      DISP.ZONES.forEach(z=>{z.col+=dc;z.row+=dr;});
+      DISP.W.forEach(x=>{if(x.route)x.route={...x.route,path:x.route.path?x.route.path.map(a=>[a[0]+dc,a[1]+dr]):undefined,row:x.route.row!==undefined?x.route.row+dr:undefined};});}   // a route has a path OR a row: shift whichever it is
+    DISP.GRID.cols+=growR+dc; DISP.GRID.rows+=growB+dr;
+    rec("gridGrow",{growR,growB,dc,dr,grid:[DISP.GRID.cols,DISP.GRID.rows]});
   }
+  sizeStage(); applyZoom();   // the canvas is bigger FIRST: a scroll past the old size would be clamped (and then grow again)
   if(dc||dr){w.scrollLeft+=dc*cell*zoom; w.scrollTop+=dr*cell*zoom;}   // keep the view stationary after a left/top shift
-  sizeStage();renderZones();layoutBoxes();routeAndDraw();drawGridOverlay();
+  renderZones();layoutBoxes();routeAndDraw();drawGridOverlay();
   if(selBox&&editMode)showLevers(selBox);   // a left/top grow shifts the selected box → move its handles too
 }
 stageWrap.addEventListener("scroll",()=>{if(growQ)return;growQ=true;requestAnimationFrame(()=>{growQ=false;maybeGrow();});});
@@ -1583,23 +2020,35 @@ async function saveToFile(btn){
 let REPLAYING=false;
 const vfail=error=>({ok:false,error});
 const VIEW={
-  expand(c){ const b=rootBoxByFid(c.id); if(!b||!b.sub)return vfail('expand: no box "'+c.id+'" with a sub-canvas'); EXPANDED.add(c.id); render(); autosave(); },
-  collapse(c){ if(!EXPANDED.has(c.id))return vfail('collapse: "'+c.id+'" is not expanded'); EXPANDED.delete(c.id); render(); autosave(); },
-  expandAll(){ expandAll(); },
-  collapseAll(){ collapseAll(); },
+  expand(c){ return openBoxes(c); },
+  collapse(c){ return openBoxes(c); },
+  expandAll(c){ return openBoxes(c); },
+  collapseAll(c){ if(EXPANDED.size)return openBoxes(c); },
   setMode(c){ if(c.edit!==editMode)setMode(c.edit); if(!editMode)reset(); },
   setTool(c){ setTool(c.tool); },
-  select(c){ if(c.id===null){ pinned=null; pinnedFlow=null; selBox=null; reset(); return; }
-    if(!BOX[c.id])return vfail('select: box "'+c.id+'" is not visible (expand its parent first)');
-    if(editMode&&tool==="select")selectEdit(c.id); else pin(c.id); },
-  showFlow(c){ const f=FLOWS.find(x=>x.label===c.label); if(!f)return vfail('showFlow: no flow "'+c.label+'"'); showFlow(f); },
+  select(c){
+    if(c.wire!==undefined){ if(c.id!==undefined||c.item!==undefined)return vfail("select: give id (a box, + item) or wire (an arrow), not both");
+      const w=DISP.W.find(x=>x.id===c.wire); if(!w)return vfail(rootWire(c.wire)?'select: arrow "'+c.wire+'" is not shown (expand the boxes at its ends)':'select: no arrow "'+c.wire+'"');
+      if(w.tag&&HIDDEN_TAGS.has(w.tag))return vfail('select: arrow "'+c.wire+'" is hidden (its tag "'+w.tag+'" is switched off)');
+      pinWire(c.wire); return; }
+    if(c.id===undefined)return vfail("select: give id (a box, or null to clear) or wire (an arrow)");
+    if(c.id===null){ pinned=null; pinnedItem=null; pinnedFlow=null; pinnedWire=null; selBox=null; reset(); return; }
+    if(!DISP.BOX[c.id])return vfail('select: box "'+c.id+'" is not visible (expand its parent first)');
+    if(editMode&&tool==="select")selectEdit(c.id,c.item); else pin(c.id,c.item); },
+  showTag(c){ if(c.on)HIDDEN_TAGS.delete(c.tag); else HIDDEN_TAGS.add(c.tag); renderKeepView(); rebuildTagBar(); },
+  simplify(c){ if(!rootBoxByFid(c.id))return vfail('simplify: no box "'+c.id+'"');
+    const r=DaigramCore.query(ROOT,{q:"simplify",id:c.id,expanded:[...EXPANDED]}); if(!r.ok)return r;
+    openSimWindow(c.id,r); return {ok:true,neighbours:r.neighbours,arrows:r.arrows}; },
+  closeSimplify(c){ if(c.id===undefined)return {ok:true,closed:closeSimWindows()};
+    if(!SIMWINS.has(c.id))return vfail('closeSimplify: no simplified window for "'+c.id+'"'); closeSimWindow(c.id); return {ok:true,closed:1}; },
+  showFlow(c){ const f=DISP.FLOWS.find(x=>x.label===c.label); if(!f)return vfail('showFlow: no flow "'+c.label+'"'); showFlow(f); },
   zoom(c){ setZoom(c.zoom); },
   fit(c){ if(c.on!==fitMode)toggleFit(); },
   scroll(c){ stageWrap.scrollLeft=c.left; stageWrap.scrollTop=c.top; },
   info(c){ setInfo(c.on); },
   details(c){ setDetailsOpen(c.open); },
-  undo(){ return {ok:true,changed:undo()}; },
-  redo(){ return {ok:true,changed:redo()}; },
+  undo(c){ const r=SESSION.view(c); if(r.changed)afterHistory(); return r; },
+  redo(c){ const r=SESSION.view(c); if(r.changed)afterHistory(); return r; },
   save(c,o){
     if(SOURCE){   // editing a .daigram.json: write it back through the server (async; the button shows the outcome)
       if(REC_SINK!=="server")return vfail("save: this page edits "+SOURCE+" but the daigram server is not reachable");
@@ -1612,47 +2061,57 @@ const VIEW={
     }
     try{ const s=captureState(); s.__build=BUILD; localStorage.setItem(LSKEY,JSON.stringify(s)); flash(o.btn,"Saved ✓"); }
     catch(err){ flash(o.btn,"⚠ use Export"); return vfail("save: browser storage is full or blocked — use Export"); } },
-  import(c){ const r=DaigramCore.apply(ROOT,{op:"load",state:c.state}); if(!r.ok)return r;
-    ROOT=r.root; EXPANDED=validExpanded(c.state.expanded); if(!EXPANDED.size)DaigramCore.apply(ROOT,{op:"normalize"});
-    render(); rebuildFlowButtons(); histInit(); autosave(); },
+  import(c){ const r=SESSION.view(c); if(!r.ok)return r;
+    syncSession(); render(); rebuildFlowButtons(); rebuildTagBar(); closeSimWindows(); updateHistBtns(); autosave(); },
   export(){ download(fileStem()+".json","application/json",JSON.stringify(captureState(),null,1)); },
   saveToFile(c,o){ saveToFile(o.btn); },
-  copyConfig(c,o){ const js="const GRID="+JSON.stringify(GRID)+";\nconst BOX="+JSON.stringify(BOX,null,2)+";\nconst W="+JSON.stringify(W,null,2)+";";
+  copyConfig(c,o){ const js="const GRID="+JSON.stringify(DISP.GRID)+";\nconst BOX="+JSON.stringify(DISP.BOX,null,2)+";\nconst W="+JSON.stringify(ROOT.W,null,2)+";";
     navigator.clipboard.writeText(js).then(()=>flash(o.btn,"Copied ✓"),()=>{prompt("Copy config:",js);}); },
   downloadLog(){ downloadLog(); },
-  record(c){ setRecording(c.on); },
   reset(){ try{localStorage.removeItem(LSKEY);}catch(err){} recFlush(true); location.reload(); },
 };
+// expand / collapse (one or all): the session changes the open set, the page redraws.
+function openBoxes(c){ const before=c.id!==undefined&&!fitMode&&boxEls[c.id]?boxEls[c.id].getBoundingClientRect():null;
+  const r=SESSION.view(c); if(!r.ok)return r; syncSession(); render();
+  if(before)keepInView(c.id,before);
+  autosave(); return r; }
+// After expanding / collapsing a box the canvas reflows: scroll so that box's top-left stays where it was on screen,
+// then (an expanded package grows right and down) scroll just enough to show as much of it as fits, never losing its
+// top-left corner. Each axis: [box start, box end, view start, view end] → how far to scroll.
+function keepInView(id,before){ const el=boxEls[id]; if(!el)return; const w=stageWrap, W=w.getBoundingClientRect(), M=16;
+  let a=el.getBoundingClientRect(); w.scrollLeft+=a.left-before.left; w.scrollTop+=a.top-before.top;
+  a=el.getBoundingClientRect();
+  const fit=(s0,s1,v0,v1)=>{ v0+=M; v1-=M; if(s0<v0)return s0-v0; if(s1>v1)return Math.min(s1-v1,s0-v0); return 0; };
+  w.scrollLeft+=fit(a.left,a.right,W.left,W.right); w.scrollTop+=fit(a.top,a.bottom,W.top,W.bottom); }
 function dispatch(cmd,opts){ opts=opts||{}; const t0=performance.now(), src=opts.src||"api";
   let res, model=false;
   try{
     const err=DaigramCore.validate(DaigramCore.COMMANDS,cmd,"op");
     if(err)res=vfail(err);
     else if(DaigramCore.COMMANDS[cmd.op].view)res=VIEW[cmd.op](cmd,opts)||{ok:true};
-    else { model=true; res=DaigramCore.apply(ROOT,cmd); if(res.ok)afterModel(cmd,res,opts); }
+    else { model=true; res=SESSION.apply(cmd); if(res.ok)afterModel(cmd,res,opts); }
   }catch(err){ console.error(err); res=vfail("internal error: "+(err&&err.message||err)); }
   if(res.root){ res=Object.assign({},res); delete res.root; }
   recCmd(cmd,res,src,opts,performance.now()-t0);
   if(!res.ok&&src!=="replay")console.warn("daigram:",res.error);
   return res;
 }
-// Page-side consequences of a model command: adopt a loaded tree, keep EXPANDED pointing at real
-// boxes, commit to undo history, refresh the view (unless the caller handles it).
+// Page-side consequences of a model command (the session already adopted a loaded tree and kept the open set
+// pointing at real boxes): drop a selection that is gone, commit to undo history, refresh the view (unless the caller handles it).
 function afterModel(cmd,res,opts){
-  if(cmd.op==="load"){ ROOT=res.root; EXPANDED=validExpanded(cmd.state.expanded); }
-  else if(cmd.op==="deleteBox"){ const gone=f=>f===cmd.id||f.indexOf(cmd.id+"/")===0;
-    EXPANDED=new Set([...EXPANDED].filter(f=>!gone(f))); if(selBox&&gone(selBox))selBox=null; if(pinned&&gone(pinned))pinned=null; }
-  else if(cmd.op==="reparentBox"&&res.fid!==cmd.id){ const o=cmd.id, n=res.fid, re=new Set();
-    EXPANDED.forEach(f=>{ if(f===o)re.add(n); else if(f.indexOf(o+"/")===0)re.add(n+f.slice(o.length)); else re.add(f); }); EXPANDED=re; }
+  syncSession();
+  if(cmd.op==="deleteBox"){ const gone=f=>f===cmd.id||f.indexOf(cmd.id+"/")===0; if(selBox&&gone(selBox))selBox=null; if(pinned&&gone(pinned))pinned=null; }
   if(!opts.noCommit)commit();
+  if(cmd.op==="load")closeSimWindows();   // their copies of the old model are stale
   if(cmd.op==="load"||cmd.op==="addFlow"||cmd.op==="deleteFlow")rebuildFlowButtons();
+  if(/^(load|addWire|setWire|deleteWire|deleteBox|reparentBox)$/.test(cmd.op))rebuildTagBar();
   if(opts.view!==false){ if(cmd.op==="load")render(); else renderKeepView(); }
 }
 // Queries: the model catalog (DaigramCore.QUERIES) plus {q:"view"} for what this page shows right now.
 function daigramQuery(q){
-  if(q&&q.q==="view"&&Object.keys(q).length===1)return {ok:true,edit:editMode,tool,zoom,fit:fitMode,expanded:[...EXPANDED],selected:pinned,
-    grid:[GRID.cols,GRID.rows],boxes:recSnap(),wires:W.length,warnWires:document.querySelectorAll("path.wire.warn").length,
-    recording:{on:RECORDING,sink:REC_SINK,session:REC_SESSION,file:REC_FILE}};
+  if(q&&q.q==="view"&&Object.keys(q).length===1)return {ok:true,edit:editMode,tool,zoom,fit:fitMode,expanded:[...EXPANDED],selected:pinned,hiddenTags:[...HIDDEN_TAGS],simplified:[...SIMWINS.keys()],
+    grid:[DISP.GRID.cols,DISP.GRID.rows],boxes:recSnap(),wires:DISP.W.filter(w=>DISP.BOX[w.from]&&DISP.BOX[w.to]).length,warnWires:document.querySelectorAll("path.wire.warn").length,
+    recording:{on:true,sink:REC_SINK,session:REC_SESSION,file:REC_FILE}};
   return DaigramCore.query(ROOT,q); }
 function batch(cmds,src){ const results=[]; for(const c of cmds){ const r=dispatch(c,{src}); results.push(r); if(!r.ok)break; }
   return {ok:results.length===cmds.length&&results.every(r=>r.ok),results}; }
@@ -1664,20 +2123,20 @@ function batch(cmds,src){ const results=[]; for(const c of cmds){ const r=dispat
    Sink: served by `node daigram.mjs serve`, lines are POSTed to /api/rec and appended on disk to
    recordings/<page>/<session>.jsonl; opened as a plain file, they stay in this browser (localStorage,
    last 500) and "Log ⤓" downloads them. */
-let RECORDING=true, REC_SEQ=0, REC_SINK="pending", REC_FILE=null, recQ=[], recTimer=null;
+let REC_SEQ=0, REC_SINK="pending", REC_FILE=null, recQ=[], recTimer=null;
 const ACTIONLOG=[], REC_LSKEY=LSKEY+":actions", REC_PAGE=location.pathname||"/diagram.html",
       REC_SESSION=new Date().toISOString().replace(/[:.]/g,"-").slice(0,19)+"-"+Math.random().toString(36).slice(2,6);
 let REC_PRIOR=[]; try{const p=JSON.parse(localStorage.getItem(REC_LSKEY)||"[]");if(Array.isArray(p))REC_PRIOR=p.slice(-500);}catch(_){}   // earlier sessions in this browser (crash-safe)
-function recSnap(){const o={};for(const k in BOX){const b=BOX[k];o[k]=[b.col,b.row,b.cw,b.ch];}return o;}   // displayed geometry of every box
+function recSnap(){const o={};for(const k in DISP.BOX){const b=DISP.BOX[k];o[k]=[b.col,b.row,b.cw,b.ch];}return o;}   // displayed geometry of every box
 function recPush(e){ e.seq=REC_SEQ++; e.ts=new Date().toISOString();
   ACTIONLOG.push(e); if(ACTIONLOG.length>5000)ACTIONLOG.shift();
-  if(REC_SINK==="browser")recStoreLocal();
+  if(EMBED){}   // inside a simplified window: kept in memory only (daigram.log()), never written anywhere
+  else if(REC_SINK==="browser")recStoreLocal();
   else { recQ.push(e); if(REC_SINK==="server"&&!recTimer)recTimer=setTimeout(recFlush,250); }
   return e; }
 function recStoreLocal(){ try{localStorage.setItem(REC_LSKEY,JSON.stringify(REC_PRIOR.concat(ACTIONLOG).slice(-500)));}catch(_){} }
-function rec(type,detail){ if(!RECORDING)return; return recPush(Object.assign({k:"trace",session:REC_SESSION,cat:"engine",type,edit:editMode},detail||{})); }
+function rec(type,detail){ return recPush(Object.assign({k:"trace",session:REC_SESSION,cat:"engine",type,edit:editMode},detail||{})); }
 function recCmd(cmd,res,src,opts,ms){
-  if(!RECORDING&&!(cmd&&cmd.op==="record"))return;   // pausing is itself recorded
   const e={k:"cmd",session:REC_SESSION,src,cmd,ok:!!res.ok};
   if(!res.ok)e.error=res.error;
   const out={}; for(const k in res)if(k!=="ok"&&k!=="error")out[k]=res[k]; if(Object.keys(out).length)e.result=out;
@@ -1695,11 +2154,10 @@ function recDetectSink(){ if(!/^https?:$/.test(location.protocol)){recSetSink("b
   fetch("/api/hello?page="+encodeURIComponent(REC_PAGE)+"&session="+encodeURIComponent(REC_SESSION),{cache:"no-store"})
     .then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.daigram){REC_FILE=j.file||null;recSetSink("server");} else recSetSink("browser"); })
     .catch(()=>recSetSink("browser")); }
-function setRecording(on){ RECORDING=on; updateRecBtn(); }
-function updateRecBtn(){ const br=document.getElementById("btnRec"); if(!br)return;
-  br.textContent=RECORDING?(REC_SINK==="server"?"⏺ Rec → file":"⏺ Rec"):"⏸ Rec";
-  br.style.color=RECORDING?"#ff7b72":"#8b949e"; br.style.borderColor=RECORDING?"#ff7b72aa":"#30363d";
-  br.title=(RECORDING?"Recording every action ":"Recording paused ")+(REC_SINK==="server"?"to "+(REC_FILE||"recordings/"):"in this browser only — serve the page with `node daigram.mjs serve` to record to files")+" — click to "+(RECORDING?"pause":"resume"); }
+// Recording is always on; the toolbar dot says where it goes.
+function updateRecBtn(){ const el=document.getElementById("recStatus"); if(!el)return;
+  el.title=REC_SINK==="server"?"Recording every action to "+(REC_FILE||"recordings/"):"Recording every action in this browser (Log ⤓ downloads it) — serve the page with `node daigram.mjs serve` to record to files";
+  el.textContent=REC_SINK==="server"?"● → file":"●"; }
 function downloadLog(){ if(!ACTIONLOG.length){alert("No actions recorded yet.");return;}
   download("daigram-"+fileStem()+"-"+REC_SESSION+".jsonl","application/x-ndjson",ACTIONLOG.map(e=>JSON.stringify(e)).join("\n")); }
 /* raw pointer events (cat:"pointer"): down/up/click/dblclick/wheel always; moves recorded while pressed/dragging,
@@ -1707,7 +2165,7 @@ function downloadLog(){ if(!ACTIONLOG.length){alert("No actions recorded yet.");
 let _pMove=0,_pCell="";
 function _recTgt(e){const t=e.target; if(!(t&&t.nodeType))return null; for(const k in boxEls){if(boxEls[k]&&boxEls[k].contains(t))return k;} return null;}
 function _recCell(e){try{const c=evCell(e);return c&&isFinite(c[0])?c:null;}catch(_){return null;}}
-function pRec(kind,e){ if(!RECORDING)return; rec("pointer",{cat:"pointer",kind,x:Math.round(e.clientX||0),y:Math.round(e.clientY||0),cell:_recCell(e),tgt:_recTgt(e),buttons:e.buttons}); }
+function pRec(kind,e){ rec("pointer",{cat:"pointer",kind,x:Math.round(e.clientX||0),y:Math.round(e.clientY||0),cell:_recCell(e),tgt:_recTgt(e),buttons:e.buttons}); }
 window.addEventListener("pointerdown",e=>pRec("down",e),true);
 window.addEventListener("pointerup",e=>pRec("up",e),true);
 window.addEventListener("dblclick",e=>pRec("dblclick",e),true);
@@ -1730,8 +2188,8 @@ async function replay(input,opts){ opts=opts||{};
   REPLAYING=true;
   try{
     if(editMode)setMode(false);
-    ROOT=DaigramCore.buildDiagram(DaigramCore.stateRoot(hdr.state)); EXPANDED=validExpanded(hdr.state.expanded);
-    render(); rebuildFlowButtons();
+    SESSION.reset(hdr.state); syncSession(); HIDDEN_TAGS.clear(); closeSimWindows();   // the filter is view state: a replay starts with every tag on
+    render(); rebuildFlowButtons(); rebuildTagBar();
     let booted=false, prev=null;
     for(const l of cmds){
       if(!booted&&l.src!=="boot"){histInit();booted=true;}             // the page's boot loads/normalizes, then starts undo history
@@ -1739,7 +2197,7 @@ async function replay(input,opts){ opts=opts||{};
       if(opts.speed>0&&prev)await new Promise(r=>setTimeout(r,Math.min(2000,Math.max(0,Date.parse(l.ts)-Date.parse(prev))/opts.speed)));
       prev=l.ts;
       const r=dispatch(l.cmd,{src:"replay",noCommit:!!l.nc}); out.steps++;
-      const h=DaigramCore.hash(ROOT);
+      const h=DaigramCore.hashFor(ROOT,hdr.v);   // a recording made by an older engine is checked against that engine's hash
       if(!out.diverged&&(r.ok!==l.ok||(l.h&&h!==l.h)))
         out.diverged={seq:l.seq,op:l.cmd&&l.cmd.op,recorded:{ok:l.ok,h:l.h,error:l.error},replayed:{ok:r.ok,h,error:r.error}};
     }
@@ -1772,7 +2230,7 @@ function onClick(id,mk){ const b=typeof id==="string"?document.getElementById(id
 onClick("btnUndo",()=>({op:"undo"})); onClick("btnRedo",()=>({op:"redo"}));
 onClick("btnSave",()=>({op:"save"})); onClick("btnReset",()=>({op:"reset"})); onClick("btnExport",()=>({op:"export"}));
 onClick("btnSaveFile",()=>({op:"saveToFile"})); onClick("btnCopyCfg",()=>({op:"copyConfig"}));
-onClick("btnRec",()=>({op:"record",on:!RECORDING})); onClick("btnLog",()=>({op:"downloadLog"}));
+onClick("btnLog",()=>({op:"downloadLog"}));
 onClick("btnEdit",()=>({op:"setMode",edit:!editMode}));
 document.querySelectorAll(".tool").forEach(b=>onClick(b,()=>({op:"setTool",tool:b.dataset.tool})));
 // Opening a file picker is not an action; what the picked file does (import / replay) is.
@@ -1796,8 +2254,8 @@ try{setInfo(localStorage.getItem(INFOKEY)!=="0");}catch(_){setInfo(true);}
 /* ---- detail close/reopen ---- */
 const detailEl=document.getElementById("detail"), dClose=document.createElement("button"), dReopen=document.createElement("button");
 dClose.type="button";dClose.className="d-close";dClose.title="Close panel";dClose.textContent="×";detailEl.insertBefore(dClose,detailEl.firstChild);
-dReopen.type="button";dReopen.className="d-reopen";dReopen.textContent="◂ Details";document.body.appendChild(dReopen);
-function setDetailsOpen(o){detailEl.classList.toggle("collapsed",!o);dReopen.style.display=o?"none":"flex";}
+dReopen.type="button";dReopen.className="d-reopen";dReopen.textContent="▴ Details";document.body.appendChild(dReopen);
+function setDetailsOpen(o){detailEl.classList.toggle("collapsed",!o);dReopen.style.display=o?"none":"flex"; if(fitMode)doFit();}   // the canvas gains / loses the pane's height
 onClick(dClose,()=>({op:"details",open:false})); onClick(dReopen,()=>({op:"details",open:true}));
 
 /* ---- Expand-all / Collapse-all + flow buttons (flows rebuilt whenever the model's flows change) ---- */
@@ -1810,6 +2268,68 @@ function rebuildFlowButtons(){ toolbarEl.querySelectorAll(".flowbtn").forEach(b=
   (ROOT.FLOWS||[]).forEach(f=>{ const b=toolbarBtn(f.label,["#2dd4bf","#5eead4"],()=>({op:"showFlow",label:f.label}),"flowbtn");
     toolbarEl.insertBefore(b,btnExpandAll); }); }
 
+/* ---- arrow tag dropdown: a legend of the tags the arrows use; each row = checkbox + sample arrow + name + count. Unchecked = hidden ---- */
+const tagDD=document.createElement("div"), tagBtn=document.createElement("button"), tagPanel=document.createElement("div"); let tagOpen=false;
+tagDD.className="tagdd"; tagBtn.type="button"; tagBtn.className="tagbtn"; tagPanel.className="tagpanel"; tagDD.append(tagBtn,tagPanel); toolbarEl.insertBefore(tagDD,hintEl||null);
+function setTagOpen(o){ tagOpen=o; tagPanel.style.display=o?"block":"none"; tagBtn.classList.toggle("on",o); tagBtn.setAttribute("aria-expanded",o); }
+tagBtn.addEventListener("click",e=>{ e.stopPropagation(); setTagOpen(!tagOpen); });
+tagPanel.addEventListener("click",e=>e.stopPropagation());
+document.addEventListener("click",()=>{ if(tagOpen)setTagOpen(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&tagOpen)setTagOpen(false); });
+// a small drawing of an arrow, styled exactly like the real ones (same classes and end markers)
+function sampleArrow(w){ const st=WIRE_COLORS[w.style]?w.style:"", look=DaigramCore.wireLook(w), NS=SVGNS;
+  const svg=document.createElementNS(NS,"svg"); svg.setAttribute("width",46); svg.setAttribute("height",14); svg.setAttribute("viewBox","0 0 46 14"); svg.setAttribute("class","tagsample");
+  const path=document.createElementNS(NS,"path"); path.setAttribute("class","wire"+(st?" "+st:"")+(look.line!=="solid"?" "+look.line:"")); path.setAttribute("d","M5,7 L38,7");
+  if(look.head!=="none")path.setAttribute("marker-end","url(#"+markerId(look.head,st)+")");
+  if(look.tail!=="none")path.setAttribute("marker-start","url(#"+markerId(look.tail,st)+")");
+  svg.appendChild(path); return svg; }
+function rebuildTagBar(){
+  const tags=new Map();   // tag -> {n, looks: distinct sample wires}
+  ROOT.W.forEach(w=>{ if(!w.tag)return; const t=tags.get(w.tag)||{n:0,looks:new Map()}; tags.set(w.tag,t); t.n++;
+    const l=DaigramCore.wireLook(w), k=[l.line,l.head,l.tail,w.style||""].join("|"); if(!t.looks.has(k))t.looks.set(k,w); });
+  tagDD.style.display=tags.size?"":"none"; tagPanel.innerHTML=""; if(!tags.size){ setTagOpen(false); return; }
+  const hidden=[...tags.keys()].filter(t=>HIDDEN_TAGS.has(t)).length;
+  tagBtn.textContent="Arrows ▾"+(hidden?" ("+(tags.size-hidden)+"/"+tags.size+")":""); tagBtn.title="Show or hide arrows by type";
+  [...tags.keys()].sort().forEach(tag=>{ const info=tags.get(tag);
+    const lab=document.createElement("label"), cb=document.createElement("input"), samples=document.createElement("span"), nm=document.createElement("span"), n=document.createElement("small");
+    cb.type="checkbox"; cb.checked=!HIDDEN_TAGS.has(tag); cb.dataset.tag=tag;
+    samples.className="tagsamples"; [...info.looks.values()].slice(0,3).forEach(w=>samples.appendChild(sampleArrow(w)));
+    nm.className="tagname"; nm.textContent=tag; n.textContent=info.n;
+    lab.append(cb,samples,nm,n); lab.className=cb.checked?"":"off"; tagPanel.appendChild(lab);
+    cb.addEventListener("change",()=>dispatch({op:"showTag",tag,on:cb.checked},{src:"ui"}));
+  });
+  tagPanel.style.display=tagOpen?"block":"none";
+}
+
+/* ---- simplified windows: a small copy of this very page (an iframe) showing one box and its neighbours ---- */
+const SIMWINS=new Map();   // focus fid -> {el}
+let simZ=80;
+function openSimWindow(fid,r){
+  closeSimWindow(fid);
+  const sub=DaigramCore.buildDiagram(r.root), name=(rootBoxByFid(fid)||{}).n||fid, title="Simplified · "+name;
+  const embed=JSON.stringify({expanded:r.expanded,select:r.focus}).replace(/</g,"\\u003c");
+  const html=DaigramCore.spliceConfig(HTML_SRC,sub).replace(/let SOURCE=(?:"[^"\n]*"|null);/,"let SOURCE=null;").replace(/let EMBED=[^\n]*;\n/,"let EMBED="+embed+";\n")
+    .replace(/<title>[\s\S]*?<\/title>/,"<title>"+title.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</title>");
+  const el=document.createElement("div"); el.className="simwin"; el.dataset.fid=fid;
+  const bar=document.createElement("div"), ttl=document.createElement("span"), meta=document.createElement("span"), x=document.createElement("button"), frame=document.createElement("iframe");
+  bar.className="simbar"; ttl.className="simtitle"; ttl.textContent=title; meta.className="simmeta";
+  meta.textContent=r.neighbours+" connected box"+(r.neighbours===1?"":"es")+" · "+r.arrows+" arrow"+(r.arrows===1?"":"s");
+  x.type="button"; x.className="simclose"; x.textContent="×"; x.title="Close this window";
+  frame.className="simframe"; frame.title=title; frame.srcdoc=html;
+  bar.append(ttl,meta,x); el.append(bar,frame); simLayer.appendChild(el);
+  const n=SIMWINS.size, w=Math.min(1000,innerWidth-40), h=Math.min(720,innerHeight-90);
+  el.style.width=w+"px"; el.style.height=h+"px"; el.style.left=Math.max(10,innerWidth-w-20-30*n)+"px"; el.style.top=(70+30*n)+"px"; el.style.zIndex=++simZ;
+  el.addEventListener("pointerdown",()=>{ el.style.zIndex=++simZ; }); el.addEventListener("click",e=>e.stopPropagation());
+  x.addEventListener("click",e=>{ e.stopPropagation(); dispatch({op:"closeSimplify",id:fid},{src:"ui"}); });
+  bar.addEventListener("pointerdown",e=>{ if(e.target===x)return; const ox=e.clientX-el.offsetLeft, oy=e.clientY-el.offsetTop; bar.setPointerCapture(e.pointerId);
+    const mv=ev=>{ el.style.left=Math.max(-w+80,Math.min(innerWidth-80,ev.clientX-ox))+"px"; el.style.top=Math.max(0,Math.min(innerHeight-30,ev.clientY-oy))+"px"; };
+    const up=()=>{ bar.removeEventListener("pointermove",mv); bar.removeEventListener("pointerup",up); }; bar.addEventListener("pointermove",mv); bar.addEventListener("pointerup",up); });
+  SIMWINS.set(fid,{el});
+}
+function closeSimWindow(fid){ const w=SIMWINS.get(fid); if(w){ w.el.remove(); SIMWINS.delete(fid); } }
+function closeSimWindows(){ const n=SIMWINS.size; [...SIMWINS.keys()].forEach(closeSimWindow); return n; }
+const simLayer=document.createElement("div"); simLayer.className="simlayer"; document.body.appendChild(simLayer);
+
 /* ---- boot ---- */
 if(SOURCE){ const b=document.getElementById("btnSave"); b.title="Write the diagram back to "+SOURCE; }
 { const opt=(sel,v)=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); };
@@ -1818,15 +2338,19 @@ if(SOURCE){ const b=document.getElementById("btnSave"); b.title="Write the diagr
 { const sel=document.getElementById("ef-cls"), have=new Set([...sel.options].map(o=>o.value));   // this page's own .box.<cls> styles are valid classes too
   DaigramCore.addBoxClasses(DaigramCore.boxClassesInCss([...document.querySelectorAll("style")].map(s=>s.textContent).join("\n")))
     .forEach(c=>{ if(!have.has(c)&&c!=="multi"){ const o=document.createElement("option"); o.value=c; o.textContent=c; sel.appendChild(o); } }); }
-render(); rebuildFlowButtons();
+if(EMBED){ document.body.classList.add("embed"); SESSION.expanded=new Set(EMBED.expanded||[]); syncSession(); }
+render(); rebuildFlowButtons(); rebuildTagBar();
 recPush({k:"session",session:REC_SESSION,v:DaigramCore.VERSION,build:BUILD,title:document.title,page:REC_PAGE,ua:navigator.userAgent,state:captureState()});
-recDetectSink(); updateRecBtn();
-try{const saved=localStorage.getItem(LSKEY);if(saved){const s=JSON.parse(saved);
+if(!EMBED)recDetectSink(); updateRecBtn();
+try{const saved=EMBED?null:localStorage.getItem(LSKEY);if(saved){const s=JSON.parse(saved);
   if(s.__build===BUILD){ dispatch({op:"load",state:s},{src:"boot",noCommit:true});     // only restore a save made against THIS build
     if(!EXPANDED.size)dispatch({op:"normalize"},{src:"boot",noCommit:true}); }      // normalize only when collapsed
   else localStorage.removeItem(LSKEY);
 }}catch(err){}
 histInit();
+if(EMBED){ dispatch({op:"fit",on:true},{src:"boot",noCommit:true}); if(EMBED.select&&DISP.BOX[EMBED.select])dispatch({op:"select",id:EMBED.select},{src:"boot",noCommit:true});
+  setDetailsOpen(false);   // the window is small: the details pane opens with its ▴ Details button
+  window.addEventListener("load",()=>{ if(fitMode)doFit(); }); }
 { const qp=new URLSearchParams(location.search), log=qp.get("replay");   // ?replay=<recording url>[&speed=1] — e.g. a file under /recordings/
   if(log)fetch(log).then(r=>r.text()).then(t=>replay(t,{speed:+qp.get("speed")||0})).then(out=>console.log("daigram replay",out)); }
 </script>

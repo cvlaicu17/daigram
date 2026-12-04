@@ -1465,8 +1465,41 @@ function drawArrow(layer,w,P,o){
       put(txt,x,y,uy!==0?"start":(ux>0?"start":"end"),"end"); };
     if(w.fromLabel&&P.length>1)endLabel(w.fromLabel,P[0],P[1]);
     if(w.toLabel&&P.length>1)endLabel(w.toLabel,P[P.length-1],P[P.length-2]);
-    wireNodes.push({path,texts,from:w.from,to:w.to,wi:i});
-  });
+    return {path,texts,from:w.from,to:w.to,wi:o.wi,id:w.id};
+}
+/* ---- specter arrows: drawn only for the pinned list item (or a pinned specter arrow), on their own layer and router ---- */
+let specNodes=[];
+// Centre of an item's dot, in stage pixels (clamped into the list's visible area when the list is scrolled).
+function dotAt(fid,i){ const el=boxEls[fid], it=el&&el.querySelector('.it[data-i="'+i+'"]'); if(!it||!it.offsetParent)return null;
+  const sr=stage.getBoundingClientRect(), r=it.querySelector(".dot").getBoundingClientRect(), L=it.parentElement.getBoundingClientRect();
+  const y=Math.max(L.top+4,Math.min(L.bottom-4,r.top+r.height/2));
+  return [(r.left+r.width/2-sr.left)/zoom,(y-sr.top)/zoom]; }
+const dotRow=(fid,i)=>{ const p=dotAt(fid,i); return p?Math.floor(p[1]/DISP.GRID.cell):DaigramCore.itemRow(DISP.BOX[fid],i,DISP.GRID); };
+// Router cells → points: an item end starts at its dot and runs level with it until the route first turns.
+function specterPts(r){ const w=r.w, A=DISP.BOX[w.from], B=DISP.BOX[w.to];
+  let a=w.fromItem!==undefined?dotAt(w.from,w.fromItem):null, z=w.toItem!==undefined?dotAt(w.to,w.toItem):null;
+  if(r.bracket){ if(!a||!z)return null; const xo=boxRect(A).x+boxRect(A).w+DISP.GRID.cell*.42; return [a,[xo,a[1]],[xo,z[1]],z]; }   // two items of one box: a bracket beside it
+  if(r.warn||!r.cells){ const p=a||endPt(A,r.fs,[A.col+(r.fs==="r"?A.cw:0),A.row]), q=z||endPt(B,r.ts,[B.col,B.row]); return [p,[q[0],p[1]],q]; }
+  const C=r.cells, P=C.map(([c,y])=>[cx(c),cy(y)]);
+  if(a&&C[0][0]!==A.col+A.cw)a=null; if(z&&C[C.length-1][0]!==B.col+B.cw)z=null;   // the route had to leave from another side: start at the box edge, not the dot
+  if(a)for(let i=0;i<C.length&&C[i][1]===C[0][1];i++)P[i][1]=a[1];
+  if(z)for(let i=C.length-1;i>=0&&C[i][1]===C[C.length-1][1];i--)P[i][1]=z[1];
+  // a box end (not an item) on a left / right side meets the line at the height it arrives at, when that is on the box:
+  // the run next to an item end sits at the item's height, a little off the middle of the grid row
+  const level=(b,side,cell,y)=>{ const e=endPt(b,side,cell), R=boxRect(b); return (side==="l"||side==="r")&&y>R.y+2&&y<R.y+R.h-2?[e[0],y]:e; };
+  const p0=a||level(A,r.fs,C[0],P[0][1]), pN=z||level(B,r.ts,C[C.length-1],P[P.length-1][1]);
+  P.unshift(p0); P.push(pN);
+  const out=[P[0]]; for(let i=1;i<P.length;i++){ const p=out[out.length-1], q=P[i]; if(Math.abs(p[0]-q[0])>.5&&Math.abs(p[1]-q[1])>.5)out.push([q[0],p[1]]); out.push(q); }   // keep it orthogonal
+  return out; }
+function drawSpecters(){ specEl.innerHTML=""; specNodes=[];
+  let list=[];
+  if(pinnedWire){ const w=DISP.W.find(x=>x.id===pinnedWire);
+    if(w&&DaigramCore.isSpecter(w)){ const f=w.fromItem!==undefined?w.from:w.to, i=w.fromItem!==undefined?w.fromItem:w.toItem;
+      list=DaigramCore.specterRoutes(DISP,f,i,HIDDEN_TAGS,dotRow).filter(r=>r.w.id===w.id); } }
+  else if(pinned&&pinnedItem!==null)list=DaigramCore.specterRoutes(DISP,pinned,pinnedItem,HIDDEN_TAGS,dotRow);
+  for(const r of list){ const P=specterPts(r); if(!P)continue;
+    specNodes.push(drawArrow(specEl,r.w,P,{specter:true,warn:r.warn&&!r.bracket}));
+    if(!editMode&&!pinnedWire)for(const f of [r.w.from,r.w.to])if(boxEls[f]&&f!==pinned){ boxEls[f].classList.add("adj"); boxEls[f].classList.remove("dim"); } }   // the other ends light up
 }
 
 let ENG=makeEngine();
@@ -1995,8 +2028,9 @@ function maybeGrow(){
     DISP.GRID.cols+=growR+dc; DISP.GRID.rows+=growB+dr;
     rec("gridGrow",{growR,growB,dc,dr,grid:[DISP.GRID.cols,DISP.GRID.rows]});
   }
+  sizeStage(); applyZoom();   // the canvas is bigger FIRST: a scroll past the old size would be clamped (and then grow again)
   if(dc||dr){w.scrollLeft+=dc*cell*zoom; w.scrollTop+=dr*cell*zoom;}   // keep the view stationary after a left/top shift
-  sizeStage();renderZones();layoutBoxes();routeAndDraw();drawGridOverlay();
+  renderZones();layoutBoxes();routeAndDraw();drawGridOverlay();
   if(selBox&&editMode)showLevers(selBox);   // a left/top grow shifts the selected box → move its handles too
 }
 stageWrap.addEventListener("scroll",()=>{if(growQ)return;growQ=true;requestAnimationFrame(()=>{growQ=false;maybeGrow();});});
@@ -2081,6 +2115,19 @@ const VIEW={
   downloadLog(){ downloadLog(); },
   reset(){ try{localStorage.removeItem(LSKEY);}catch(err){} recFlush(true); location.reload(); },
 };
+// expand / collapse (one or all): the session changes the open set, the page redraws.
+function openBoxes(c){ const before=c.id!==undefined&&!fitMode&&boxEls[c.id]?boxEls[c.id].getBoundingClientRect():null;
+  const r=SESSION.view(c); if(!r.ok)return r; syncSession(); render();
+  if(before)keepInView(c.id,before);
+  autosave(); return r; }
+// After expanding / collapsing a box the canvas reflows: scroll so that box's top-left stays where it was on screen,
+// then (an expanded package grows right and down) scroll just enough to show as much of it as fits, never losing its
+// top-left corner. Each axis: [box start, box end, view start, view end] → how far to scroll.
+function keepInView(id,before){ const el=boxEls[id]; if(!el)return; const w=stageWrap, W=w.getBoundingClientRect(), M=16;
+  let a=el.getBoundingClientRect(); w.scrollLeft+=a.left-before.left; w.scrollTop+=a.top-before.top;
+  a=el.getBoundingClientRect();
+  const fit=(s0,s1,v0,v1)=>{ v0+=M; v1-=M; if(s0<v0)return s0-v0; if(s1>v1)return Math.min(s1-v1,s0-v0); return 0; };
+  w.scrollLeft+=fit(a.left,a.right,W.left,W.right); w.scrollTop+=fit(a.top,a.bottom,W.top,W.bottom); }
 function dispatch(cmd,opts){ opts=opts||{}; const t0=performance.now(), src=opts.src||"api";
   let res, model=false;
   try{
